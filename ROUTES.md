@@ -1,7 +1,7 @@
 # SmartAPI SDK route inventory
 
-Source: current `angel-one/smartapi-python` `SmartConnect._routes`, inspected for Phase 1.
-Methods come from the corresponding public SDK method. `api.token` and `api.refresh` share one POST route, as do the two place-order helpers. The individual-order-details SDK method appends the order ID, so the local route uses `{order_id}`.
+Source: `angel-one/smartapi-python` `SmartConnect._routes`, verified against installed SDK 1.5.5. This inventory has 36 REST method/path combinations and 38 SDK keys; it does not establish response parity.
+Methods come from the corresponding public SDK method. `api.token` and `api.refresh` share one POST route, as do the two place-order helpers. The individual-order-details SDK method appends the order ID, so the local route uses `{order_id}`. In SDK 1.5.5, `individual_order_details()` constructs its URL from the upstream class root rather than the configured instance root. The local test uses the SDK authenticated GET helper with an explicit local URL; do not call the unmodified wrapper against the broker unintentionally.
 
 | Method | Path | SDK key(s) |
 |---|---|---|
@@ -43,9 +43,22 @@ Methods come from the corresponding public SDK method. `api.token` and `api.refr
 | GET | `/rest/secure/angelbroking/marketData/v1/bseIntraday` | api.bseIntraday |
 
 
+## Source routing
+
+Current implementation in `app.py` and `angelone_proxy.py`:
+
+| Source setting | Routes forwarded to Angel One when enabled |
+|---|---|
+| market_data_source | LTP, market quote, candle data, OI data |
+| order_data | place/modify/cancel, order/trade book, position, holding/allholding, convert position, individual order details |
+| account_data | RMS, batch margin |
+| client_auth=real | Broker validates login; the client receives local session tokens. Profile and refresh remain local. |
+
+Search, GTT, charge estimates, EDIS, TPIN, transaction status, option Greeks, gainers/losers, PCR, OI buildup and NSE/BSE intraday use local handlers even if the other sources are set to Angel One. These include deterministic/synthetic simulator values; their shapes are not yet validated against actual broker responses. Local-only admin and market control routes are excluded from upstream parity. See [offline parity tests](tests/parity/README.md).
+
 ## Local market controls
 
-Local test controls for HIJACK prices and candles. They change only this server's SQLite state, never Angel One, Yahoo Finance, the instrument master or broker orders. All endpoints need a local session: `Authorization: Bearer <jwtToken>` from `loginByPassword` (dummy or real login mode). Admin → Market shows a read-only status; interactive docs are at `/docs`.
+Local test controls for HIJACK prices and candles. They change only this server's SQLite state, never Angel One, Yahoo Finance, the instrument master or broker orders directly. Overrides are currently shared by all local users and can affect simulated fills. All endpoints need a local session: `Authorization: Bearer <jwtToken>` from `loginByPassword` (dummy or real login mode). Admin → Market shows a read-only status; interactive docs are at `/docs`.
 
 | Method | Path | Body / query | Action |
 |---|---|---|---|
@@ -75,9 +88,9 @@ Every success returns the state:
 
 Behavior:
 
-- `exchange` and `symboltoken` are required. The trading symbol comes from the current instrument master. Yahoo mode accepts only verified Yahoo symbols and Angel One mode only master instruments (any token when no master is cached); others return `Failed to get symbol details` (`AB1018`). Dummy mode accepts any exchange/token.
+- `exchange` and `symboltoken` are required. The trading symbol comes from the current instrument master. Yahoo mode accepts enabled mapped symbols (verified catalog or manual mapping) and Angel One mode only master instruments (any token when no master is cached); others return `Failed to get symbol details` (`AB1018`). Dummy mode accepts any exchange/token.
 - `ltp`, `open`, `high`, `low`, `close` must be finite numbers above zero; `step` and `percent` may be negative, but a resulting LTP of zero or less is rejected. `volume` is a non-negative whole number. `ltp/set`, `ltp/step` and `ltp/percent` need HIJACK enabled and keep explicitly set OHLC/volume; unset OHLC values equal the LTP.
 - Candles: `timestamp` is ISO-8601 and is stored at minute precision in Asia/Kolkata (`2026-09-08T04:31:45Z` → `2026-09-08T10:01`); `low <= open, close <= high`.
-- While HIJACK is on, local `getLtpData`, `quote` and `getCandleData` use it for that instrument in every market source, including Angel One: hijacked tokens are answered locally and never sent to the broker. `getCandleData` returns saved candles in the requested range; if none are in the range, one candle is synthesized from the HIJACK quote at `fromdate`. Provider candles are never merged in. After `clear`, saved candles remain (and can be listed or deleted) but do not affect responses.
+- While HIJACK is on, local `getLtpData`, `quote` and `getCandleData` use it for that instrument in every market source, including Angel One: hijacked tokens are answered locally and never sent to the broker. `getCandleData` returns saved candles in the requested range; if none are in the range, one candle is synthesized from the HIJACK quote at `fromdate`. Provider candles are never merged in. Saved minute rows are not aggregated to the requested interval. After `clear`, saved candles remain (and can be listed or deleted) but do not affect responses.
 - Every change clears cached provider data for the instrument, is persisted, and is audited (instrument and values only).
 - Errors use the SmartAPI envelope: `403 AG8001` without a valid session, `400 AB1004` for invalid input or HIJACK not enabled, `400 AB1018` for unknown symbols, `404 AB1004` for a missing candle.

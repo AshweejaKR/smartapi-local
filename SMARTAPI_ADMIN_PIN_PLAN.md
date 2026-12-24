@@ -2,7 +2,7 @@
 
 ## Decision
 
-Use one PIN only for the browser Admin UI. Keep SmartAPI client authentication unchanged. This is enough for a simulation server when EC2 access is also limited by firewall/IP rules.
+Use one PIN only for the browser Admin UI. Keep SmartAPI client authentication unchanged. Implemented for a private simulation server when EC2 access is also limited by firewall/IP rules. It is not protection for shared dummy-client live broker authority: the PIN only protects browser Admin routes.
 
 ## Configuration
 
@@ -17,7 +17,7 @@ Use one PIN only for the browser Admin UI. Keep SmartAPI client authentication u
 2. Server redirects to `/admin/login` when no valid admin session exists.
 3. User enters PIN.
 4. Server compares PIN safely and creates a random in-memory session ID.
-5. Browser receives an HTTP-only, SameSite cookie valid for 12 hours.
+5. Browser receives an HTTP-only, SameSite=Lax cookie scoped to Admin and marked Secure when the request scheme is HTTPS; session expires after 12 hours.
 6. `/admin/logout` removes the session and cookie.
 7. Server restart removes all admin sessions and requires PIN again.
 
@@ -33,8 +33,8 @@ Use one PIN only for the browser Admin UI. Keep SmartAPI client authentication u
 - Never include the PIN in URLs.
 - Do not log submitted PIN or request body.
 - Compare PIN with constant-time comparison.
-- Limit failed attempts per client IP, for example five attempts in five minutes.
-- Use HTTPS when exposing the Admin UI outside the private network.
+- Limit failed attempts per client IP: five failures in a rolling five-minute window. Sessions and failed-attempt counters are process-local; use a single server worker unless this design is changed.
+- Use HTTPS when exposing the Admin UI outside loopback, and restrict access by IP or VPN. CSRF/origin hardening and bounded session/IP cleanup remain separate review items. The PIN is not part of SmartAPI client-token parity.
 
 ## Implementation Steps
 
@@ -47,7 +47,7 @@ Use one PIN only for the browser Admin UI. Keep SmartAPI client authentication u
 7. Add offline tests for redirect, invalid PIN, valid PIN, cookie access, logout, expiry/restart, missing environment PIN, and unaffected SDK routes.
 8. Run smoke and full test suites before commit.
 
-## Acceptance Criteria
+## Acceptance Criteria (implemented scope)
 
 - Anonymous Admin access redirects to login.
 - Correct PIN opens Admin pages until logout, expiry, or restart.

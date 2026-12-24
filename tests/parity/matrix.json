@@ -1,0 +1,1102 @@
+[
+  {
+    "id": "generateSession-S",
+    "sdk_key": "api.login",
+    "sdk_method": "generateSession",
+    "http_method": "POST",
+    "path": "/rest/auth/angelbroking/user/v1/loginByPassword",
+    "scenario": "valid credentials; raw login and SDK implicit profile",
+    "expect": true,
+    "live_policy": "MANUAL_AUTH_CAPTURE"
+  },
+  {
+    "id": "generateSession-E",
+    "sdk_key": "api.login",
+    "sdk_method": "generateSession",
+    "http_method": "POST",
+    "path": "/rest/auth/angelbroking/user/v1/loginByPassword",
+    "scenario": "invalid API key/client/password/TOTP separately; account-lockout caution",
+    "expect": false,
+    "live_policy": "MANUAL_AUTH_CAPTURE"
+  },
+  {
+    "id": "terminateSession-S",
+    "sdk_key": "api.logout",
+    "sdk_method": "terminateSession",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/user/v1/logout",
+    "scenario": "valid session; then reject further access",
+    "expect": true,
+    "live_policy": "MANUAL_AUTH_CAPTURE"
+  },
+  {
+    "id": "terminateSession-E",
+    "sdk_key": "api.logout",
+    "sdk_method": "terminateSession",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/user/v1/logout",
+    "scenario": "wrong client code, revoked session",
+    "expect": false,
+    "live_policy": "MANUAL_AUTH_CAPTURE"
+  },
+  {
+    "id": "generateToken-S",
+    "sdk_key": "api.token",
+    "sdk_method": "generateToken",
+    "http_method": "POST",
+    "path": "/rest/auth/angelbroking/jwt/v1/generateTokens",
+    "scenario": "valid refresh token; inspect access/feed token lifecycle",
+    "expect": true,
+    "live_policy": "MANUAL_AUTH_CAPTURE"
+  },
+  {
+    "id": "generateToken-E",
+    "sdk_key": "api.token",
+    "sdk_method": "generateToken",
+    "http_method": "POST",
+    "path": "/rest/auth/angelbroking/jwt/v1/generateTokens",
+    "scenario": "missing, malformed, wrong, expired refresh token",
+    "expect": false,
+    "live_policy": "MANUAL_AUTH_CAPTURE"
+  },
+  {
+    "id": "renewAccessToken-S",
+    "sdk_key": "api.refresh",
+    "sdk_method": "renewAccessToken",
+    "http_method": "POST",
+    "path": "/rest/auth/angelbroking/jwt/v1/generateTokens",
+    "scenario": "valid refresh + current access; inspect SDK token metadata",
+    "expect": true,
+    "live_policy": "MANUAL_AUTH_CAPTURE"
+  },
+  {
+    "id": "renewAccessToken-E",
+    "sdk_key": "api.refresh",
+    "sdk_method": "renewAccessToken",
+    "http_method": "POST",
+    "path": "/rest/auth/angelbroking/jwt/v1/generateTokens",
+    "scenario": "expired/invalid refresh; inspect SDK exception",
+    "expect": false,
+    "live_policy": "MANUAL_AUTH_CAPTURE"
+  },
+  {
+    "id": "getProfile-S",
+    "sdk_key": "api.user.profile",
+    "sdk_method": "getProfile",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/user/v1/getProfile",
+    "scenario": "valid session; actual profile fields",
+    "expect": true,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getProfile-E",
+    "sdk_key": "api.user.profile",
+    "sdk_method": "getProfile",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/user/v1/getProfile",
+    "scenario": "missing/invalid/expired access; wrong X-PrivateKey",
+    "expect": false,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "placeOrder-S",
+    "sdk_key": "api.order.place",
+    "sdk_method": "placeOrder",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/order/v1/placeOrder",
+    "scenario": "approved captured MARKET and LIMIT order; SDK returns scalar ID",
+    "expect": true,
+    "live_policy": "CAPTURE_ONLY_MUTATION"
+  },
+  {
+    "id": "placeOrder-E",
+    "sdk_key": "api.order.place",
+    "sdk_method": "placeOrder",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/order/v1/placeOrder",
+    "scenario": "zero/negative/fractional quantity, invalid symbol/exchange/product, insufficient funds",
+    "expect": false,
+    "live_policy": "CAPTURE_ONLY_MUTATION"
+  },
+  {
+    "id": "placeOrderFullResponse-S",
+    "sdk_key": "api.order.placefullresponse",
+    "sdk_method": "placeOrderFullResponse",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/order/v1/placeOrder",
+    "scenario": "approved captured order; full response with both identifiers",
+    "expect": true,
+    "live_policy": "CAPTURE_ONLY_MUTATION"
+  },
+  {
+    "id": "placeOrderFullResponse-E",
+    "sdk_key": "api.order.placefullresponse",
+    "sdk_method": "placeOrderFullResponse",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/order/v1/placeOrder",
+    "scenario": "same invalid cases as placeOrder, rejected order lifecycle",
+    "expect": false,
+    "live_policy": "CAPTURE_ONLY_MUTATION"
+  },
+  {
+    "id": "modifyOrder-S",
+    "sdk_key": "api.order.modify",
+    "sdk_method": "modifyOrder",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/order/v1/modifyOrder",
+    "scenario": "approved captured open order change price and quantity",
+    "expect": true,
+    "live_policy": "CAPTURE_ONLY_MUTATION"
+  },
+  {
+    "id": "modifyOrder-E",
+    "sdk_key": "api.order.modify",
+    "sdk_method": "modifyOrder",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/order/v1/modifyOrder",
+    "scenario": "missing, terminal, foreign ID, invalid fields",
+    "expect": false,
+    "live_policy": "CAPTURE_ONLY_MUTATION"
+  },
+  {
+    "id": "cancelOrder-S",
+    "sdk_key": "api.order.cancel",
+    "sdk_method": "cancelOrder",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/order/v1/cancelOrder",
+    "scenario": "approved captured open order cancellation",
+    "expect": true,
+    "live_policy": "CAPTURE_ONLY_MUTATION"
+  },
+  {
+    "id": "cancelOrder-E",
+    "sdk_key": "api.order.cancel",
+    "sdk_method": "cancelOrder",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/order/v1/cancelOrder",
+    "scenario": "missing, terminal, foreign ID, wrong variety",
+    "expect": false,
+    "live_policy": "CAPTURE_ONLY_MUTATION"
+  },
+  {
+    "id": "orderBook-S",
+    "sdk_key": "api.order.book",
+    "sdk_method": "orderBook",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/order/v1/getOrderBook",
+    "scenario": "empty and populated; open/complete/rejected/cancelled; multiple rows",
+    "expect": true,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "orderBook-E",
+    "sdk_key": "api.order.book",
+    "sdk_method": "orderBook",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/order/v1/getOrderBook",
+    "scenario": "invalid auth",
+    "expect": false,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "ltpData-S",
+    "sdk_key": "api.ltp.data",
+    "sdk_method": "ltpData",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/order/v1/getLtpData",
+    "scenario": "valid current NSE/BSE/derivative symbol; token case and decimals",
+    "expect": true,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "ltpData-E",
+    "sdk_key": "api.ltp.data",
+    "sdk_method": "ltpData",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/order/v1/getLtpData",
+    "scenario": "unknown token, mismatched symbol and exchange",
+    "expect": false,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "tradeBook-S",
+    "sdk_key": "api.trade.book",
+    "sdk_method": "tradeBook",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/order/v1/getTradeBook",
+    "scenario": "empty and populated; partial and full fills; multiple rows",
+    "expect": true,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "tradeBook-E",
+    "sdk_key": "api.trade.book",
+    "sdk_method": "tradeBook",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/order/v1/getTradeBook",
+    "scenario": "invalid auth",
+    "expect": false,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "rmsLimit-S",
+    "sdk_key": "api.rms.limit",
+    "sdk_method": "rmsLimit",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/user/v1/getRMS",
+    "scenario": "valid; fresh and used funds, fees, margin fields",
+    "expect": true,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "rmsLimit-E",
+    "sdk_key": "api.rms.limit",
+    "sdk_method": "rmsLimit",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/user/v1/getRMS",
+    "scenario": "invalid/missing/expired bearer and wrong private key",
+    "expect": false,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "holding-S",
+    "sdk_key": "api.holding",
+    "sdk_method": "holding",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/portfolio/v1/getHolding",
+    "scenario": "empty and populated; settled/T1, pledged fields",
+    "expect": true,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "holding-E",
+    "sdk_key": "api.holding",
+    "sdk_method": "holding",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/portfolio/v1/getHolding",
+    "scenario": "invalid auth",
+    "expect": false,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "position-S",
+    "sdk_key": "api.position",
+    "sdk_method": "position",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/order/v1/getPosition",
+    "scenario": "empty and populated; long, short, flat, converted",
+    "expect": true,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "position-E",
+    "sdk_key": "api.position",
+    "sdk_method": "position",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/order/v1/getPosition",
+    "scenario": "invalid auth",
+    "expect": false,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "convertPosition-S",
+    "sdk_key": "api.convert.position",
+    "sdk_method": "convertPosition",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/order/v1/convertPosition",
+    "scenario": "approved conversion of controlled position; new and old product state",
+    "expect": true,
+    "live_policy": "CAPTURE_ONLY_MUTATION"
+  },
+  {
+    "id": "convertPosition-E",
+    "sdk_key": "api.convert.position",
+    "sdk_method": "convertPosition",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/order/v1/convertPosition",
+    "scenario": "invalid quantity, product, opposite side/foreign position",
+    "expect": false,
+    "live_policy": "CAPTURE_ONLY_MUTATION"
+  },
+  {
+    "id": "gttCreateRule-S",
+    "sdk_key": "api.gtt.create",
+    "sdk_method": "gttCreateRule",
+    "http_method": "POST",
+    "path": "/gtt-service/rest/secure/angelbroking/gtt/v1/createRule",
+    "scenario": "approved captured rule; scalar SDK ID",
+    "expect": true,
+    "live_policy": "CAPTURE_ONLY_MUTATION"
+  },
+  {
+    "id": "gttCreateRule-E",
+    "sdk_key": "api.gtt.create",
+    "sdk_method": "gttCreateRule",
+    "http_method": "POST",
+    "path": "/gtt-service/rest/secure/angelbroking/gtt/v1/createRule",
+    "scenario": "missing/invalid fields, negative qty, invalid trigger",
+    "expect": false,
+    "live_policy": "CAPTURE_ONLY_MUTATION"
+  },
+  {
+    "id": "gttModifyRule-S",
+    "sdk_key": "api.gtt.modify",
+    "sdk_method": "gttModifyRule",
+    "http_method": "POST",
+    "path": "/gtt-service/rest/secure/angelbroking/gtt/v1/modifyRule",
+    "scenario": "approved captured existing active rule modification",
+    "expect": true,
+    "live_policy": "CAPTURE_ONLY_MUTATION"
+  },
+  {
+    "id": "gttModifyRule-E",
+    "sdk_key": "api.gtt.modify",
+    "sdk_method": "gttModifyRule",
+    "http_method": "POST",
+    "path": "/gtt-service/rest/secure/angelbroking/gtt/v1/modifyRule",
+    "scenario": "missing/foreign/cancelled rule, invalid parameters",
+    "expect": false,
+    "live_policy": "CAPTURE_ONLY_MUTATION"
+  },
+  {
+    "id": "gttCancelRule-S",
+    "sdk_key": "api.gtt.cancel",
+    "sdk_method": "gttCancelRule",
+    "http_method": "POST",
+    "path": "/gtt-service/rest/secure/angelbroking/gtt/v1/cancelRule",
+    "scenario": "approved captured active rule cancellation",
+    "expect": true,
+    "live_policy": "CAPTURE_ONLY_MUTATION"
+  },
+  {
+    "id": "gttCancelRule-E",
+    "sdk_key": "api.gtt.cancel",
+    "sdk_method": "gttCancelRule",
+    "http_method": "POST",
+    "path": "/gtt-service/rest/secure/angelbroking/gtt/v1/cancelRule",
+    "scenario": "missing/foreign/cancelled ID",
+    "expect": false,
+    "live_policy": "CAPTURE_ONLY_MUTATION"
+  },
+  {
+    "id": "gttDetails-S",
+    "sdk_key": "api.gtt.details",
+    "sdk_method": "gttDetails",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/gtt/v1/ruleDetails",
+    "scenario": "existing owned rule detail",
+    "expect": true,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "gttDetails-E",
+    "sdk_key": "api.gtt.details",
+    "sdk_method": "gttDetails",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/gtt/v1/ruleDetails",
+    "scenario": "missing/foreign ID",
+    "expect": false,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "gttLists-S",
+    "sdk_key": "api.gtt.list",
+    "sdk_method": "gttLists",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/gtt/v1/ruleList",
+    "scenario": "empty/populated, status filters, page and count",
+    "expect": true,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "gttLists-E",
+    "sdk_key": "api.gtt.list",
+    "sdk_method": "gttLists",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/gtt/v1/ruleList",
+    "scenario": "invalid status, page, count",
+    "expect": false,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getCandleData-S",
+    "sdk_key": "api.candle.data",
+    "sdk_method": "getCandleData",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/historical/v1/getCandleData",
+    "scenario": "all 8 intervals; fixed past completed session, multiple rows",
+    "expect": true,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getCandleData-E",
+    "sdk_key": "api.candle.data",
+    "sdk_method": "getCandleData",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/historical/v1/getCandleData",
+    "scenario": "unknown token, bad interval/date, reversed range",
+    "expect": false,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getOIData-S",
+    "sdk_key": "api.oi.data",
+    "sdk_method": "getOIData",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/historical/v1/getOIData",
+    "scenario": "supported current derivative contract and historical date range",
+    "expect": true,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getOIData-E",
+    "sdk_key": "api.oi.data",
+    "sdk_method": "getOIData",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/historical/v1/getOIData",
+    "scenario": "invalid token/segment/interval/date",
+    "expect": false,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getMarketData-S",
+    "sdk_key": "api.market.data",
+    "sdk_method": "getMarketData",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/market/v1/quote",
+    "scenario": "LTP, OHLC, FULL; mixed valid/invalid tokens, nested depth",
+    "expect": true,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getMarketData-E",
+    "sdk_key": "api.market.data",
+    "sdk_method": "getMarketData",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/market/v1/quote",
+    "scenario": "invalid mode, empty/over-limit and malformed tokens",
+    "expect": false,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "searchScrip-S",
+    "sdk_key": "api.search.scrip",
+    "sdk_method": "searchScrip",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/order/v1/searchScrip",
+    "scenario": "exact and partial, equities and derivatives, multiple rows",
+    "expect": true,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "searchScrip-E",
+    "sdk_key": "api.search.scrip",
+    "sdk_method": "searchScrip",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/order/v1/searchScrip",
+    "scenario": "missing exchange/query, invalid exchange, no match",
+    "expect": false,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "allholding-S",
+    "sdk_key": "api.allholding",
+    "sdk_method": "allholding",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/portfolio/v1/getAllHolding",
+    "scenario": "empty and populated; holdings + totals",
+    "expect": true,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "allholding-E",
+    "sdk_key": "api.allholding",
+    "sdk_method": "allholding",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/portfolio/v1/getAllHolding",
+    "scenario": "invalid auth",
+    "expect": false,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "individual_order_details-S",
+    "sdk_key": "api.individual.order.details",
+    "sdk_method": "individual_order_details",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/order/v1/details/{order_id}",
+    "scenario": "captured existing unique ID via official helper, verify root bug separately",
+    "expect": true,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "individual_order_details-E",
+    "sdk_key": "api.individual.order.details",
+    "sdk_method": "individual_order_details",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/order/v1/details/{order_id}",
+    "scenario": "missing/foreign ID and SDK None vs error",
+    "expect": false,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getMarginApi-S",
+    "sdk_key": "api.margin.api",
+    "sdk_method": "getMarginApi",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/margin/v1/batch",
+    "scenario": "valid basket, single/multiple position rows, margin components",
+    "expect": true,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getMarginApi-E",
+    "sdk_key": "api.margin.api",
+    "sdk_method": "getMarginApi",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/margin/v1/batch",
+    "scenario": "bad quantity/type/segment or over-limit basket",
+    "expect": false,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "estimateCharges-S",
+    "sdk_key": "api.estimateCharges",
+    "sdk_method": "estimateCharges",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/brokerage/v1/estimateCharges",
+    "scenario": "valid buy/sell basket and per-order breakup",
+    "expect": true,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "estimateCharges-E",
+    "sdk_key": "api.estimateCharges",
+    "sdk_method": "estimateCharges",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/brokerage/v1/estimateCharges",
+    "scenario": "missing/malformed orders; invalid qty, side or price",
+    "expect": false,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "verifyDis-S",
+    "sdk_key": "api.verifyDis",
+    "sdk_method": "verifyDis",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/edis/v1/verifyDis",
+    "scenario": "approved captured EDIS authorization flow; no real calls in suite",
+    "expect": true,
+    "live_policy": "CAPTURE_ONLY_MUTATION"
+  },
+  {
+    "id": "verifyDis-E",
+    "sdk_key": "api.verifyDis",
+    "sdk_method": "verifyDis",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/edis/v1/verifyDis",
+    "scenario": "invalid ISIN or quantity; no external UI redirect",
+    "expect": false,
+    "live_policy": "CAPTURE_ONLY_MUTATION"
+  },
+  {
+    "id": "generateTPIN-S",
+    "sdk_key": "api.generateTPIN",
+    "sdk_method": "generateTPIN",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/edis/v1/generateTPIN",
+    "scenario": "approved captured TPIN flow; no real call",
+    "expect": true,
+    "live_policy": "CAPTURE_ONLY_MUTATION"
+  },
+  {
+    "id": "generateTPIN-E",
+    "sdk_key": "api.generateTPIN",
+    "sdk_method": "generateTPIN",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/edis/v1/generateTPIN",
+    "scenario": "missing/invalid fields; no external TPIN request",
+    "expect": false,
+    "live_policy": "CAPTURE_ONLY_MUTATION"
+  },
+  {
+    "id": "getTranStatus-S",
+    "sdk_key": "api.getTranStatus",
+    "sdk_method": "getTranStatus",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/edis/v1/getTranStatus",
+    "scenario": "approved recorded transaction status; use owned request ID",
+    "expect": true,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getTranStatus-E",
+    "sdk_key": "api.getTranStatus",
+    "sdk_method": "getTranStatus",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/edis/v1/getTranStatus",
+    "scenario": "invalid/missing request ID",
+    "expect": false,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "optionGreek-S",
+    "sdk_key": "api.optionGreek",
+    "sdk_method": "optionGreek",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/marketData/v1/optionGreek",
+    "scenario": "valid active symbol and expiry; all nested field types",
+    "expect": true,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "optionGreek-E",
+    "sdk_key": "api.optionGreek",
+    "sdk_method": "optionGreek",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/marketData/v1/optionGreek",
+    "scenario": "invalid name or expiry",
+    "expect": false,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "gainersLosers-S",
+    "sdk_key": "api.gainersLosers",
+    "sdk_method": "gainersLosers",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/marketData/v1/gainersLosers",
+    "scenario": "each datatype and expirytype; multiple entries",
+    "expect": true,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "gainersLosers-E",
+    "sdk_key": "api.gainersLosers",
+    "sdk_method": "gainersLosers",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/marketData/v1/gainersLosers",
+    "scenario": "invalid datatype/expirytype",
+    "expect": false,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "putCallRatio-S",
+    "sdk_key": "api.putCallRatio",
+    "sdk_method": "putCallRatio",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/marketData/v1/putCallRatio",
+    "scenario": "valid current derivatives list; empty vs populated",
+    "expect": true,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "putCallRatio-E",
+    "sdk_key": "api.putCallRatio",
+    "sdk_method": "putCallRatio",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/marketData/v1/putCallRatio",
+    "scenario": "invalid auth",
+    "expect": false,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "oIBuildup-S",
+    "sdk_key": "api.oIBuildup",
+    "sdk_method": "oIBuildup",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/marketData/v1/OIBuildup",
+    "scenario": "each four categories and expirytype; multiple entries",
+    "expect": true,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "oIBuildup-E",
+    "sdk_key": "api.oIBuildup",
+    "sdk_method": "oIBuildup",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/marketData/v1/OIBuildup",
+    "scenario": "invalid datatype/expirytype",
+    "expect": false,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "nseIntraday-S",
+    "sdk_key": "api.nseIntraday",
+    "sdk_method": "nseIntraday",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/marketData/v1/nseIntraday",
+    "scenario": "valid and empty eligible symbol list; multiplier format",
+    "expect": true,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "nseIntraday-E",
+    "sdk_key": "api.nseIntraday",
+    "sdk_method": "nseIntraday",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/marketData/v1/nseIntraday",
+    "scenario": "invalid auth",
+    "expect": false,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "bseIntraday-S",
+    "sdk_key": "api.bseIntraday",
+    "sdk_method": "bseIntraday",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/marketData/v1/bseIntraday",
+    "scenario": "valid and empty eligible symbol list; multiplier format",
+    "expect": true,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "bseIntraday-E",
+    "sdk_key": "api.bseIntraday",
+    "sdk_method": "bseIntraday",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/marketData/v1/bseIntraday",
+    "scenario": "invalid auth",
+    "expect": false,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getMarketData-X01",
+    "sdk_key": "api.market.data",
+    "sdk_method": "getMarketData",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/market/v1/quote",
+    "scenario": "mode LTP",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getMarketData-X02",
+    "sdk_key": "api.market.data",
+    "sdk_method": "getMarketData",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/market/v1/quote",
+    "scenario": "mode OHLC",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getMarketData-X03",
+    "sdk_key": "api.market.data",
+    "sdk_method": "getMarketData",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/market/v1/quote",
+    "scenario": "mode FULL with depth",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getMarketData-X04",
+    "sdk_key": "api.market.data",
+    "sdk_method": "getMarketData",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/market/v1/quote",
+    "scenario": "mixed valid + invalid tokens",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getMarketData-X05",
+    "sdk_key": "api.market.data",
+    "sdk_method": "getMarketData",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/market/v1/quote",
+    "scenario": "50-token boundary",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getMarketData-X06",
+    "sdk_key": "api.market.data",
+    "sdk_method": "getMarketData",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/market/v1/quote",
+    "scenario": "51 tokens",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getCandleData-X01",
+    "sdk_key": "api.candle.data",
+    "sdk_method": "getCandleData",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/historical/v1/getCandleData",
+    "scenario": "ONE_MINUTE",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getCandleData-X02",
+    "sdk_key": "api.candle.data",
+    "sdk_method": "getCandleData",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/historical/v1/getCandleData",
+    "scenario": "THREE_MINUTE",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getCandleData-X03",
+    "sdk_key": "api.candle.data",
+    "sdk_method": "getCandleData",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/historical/v1/getCandleData",
+    "scenario": "FIVE_MINUTE",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getCandleData-X04",
+    "sdk_key": "api.candle.data",
+    "sdk_method": "getCandleData",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/historical/v1/getCandleData",
+    "scenario": "TEN_MINUTE",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getCandleData-X05",
+    "sdk_key": "api.candle.data",
+    "sdk_method": "getCandleData",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/historical/v1/getCandleData",
+    "scenario": "FIFTEEN_MINUTE",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getCandleData-X06",
+    "sdk_key": "api.candle.data",
+    "sdk_method": "getCandleData",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/historical/v1/getCandleData",
+    "scenario": "THIRTY_MINUTE",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getCandleData-X07",
+    "sdk_key": "api.candle.data",
+    "sdk_method": "getCandleData",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/historical/v1/getCandleData",
+    "scenario": "ONE_HOUR",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getCandleData-X08",
+    "sdk_key": "api.candle.data",
+    "sdk_method": "getCandleData",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/historical/v1/getCandleData",
+    "scenario": "ONE_DAY",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getCandleData-X09",
+    "sdk_key": "api.candle.data",
+    "sdk_method": "getCandleData",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/historical/v1/getCandleData",
+    "scenario": "holiday/weekend no data",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getCandleData-X10",
+    "sdk_key": "api.candle.data",
+    "sdk_method": "getCandleData",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/historical/v1/getCandleData",
+    "scenario": "same date range short window",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "orderBook-X01",
+    "sdk_key": "api.order.book",
+    "sdk_method": "orderBook",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/order/v1/getOrderBook",
+    "scenario": "empty book",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "orderBook-X02",
+    "sdk_key": "api.order.book",
+    "sdk_method": "orderBook",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/order/v1/getOrderBook",
+    "scenario": "multiple orders",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "orderBook-X03",
+    "sdk_key": "api.order.book",
+    "sdk_method": "orderBook",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/order/v1/getOrderBook",
+    "scenario": "prior trading day cutoff",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "tradeBook-X01",
+    "sdk_key": "api.trade.book",
+    "sdk_method": "tradeBook",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/order/v1/getTradeBook",
+    "scenario": "empty book",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "tradeBook-X02",
+    "sdk_key": "api.trade.book",
+    "sdk_method": "tradeBook",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/order/v1/getTradeBook",
+    "scenario": "multiple fills",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "holding-X01",
+    "sdk_key": "api.holding",
+    "sdk_method": "holding",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/portfolio/v1/getHolding",
+    "scenario": "empty holdings",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "holding-X02",
+    "sdk_key": "api.holding",
+    "sdk_method": "holding",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/portfolio/v1/getHolding",
+    "scenario": "non-empty holdings",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "position-X01",
+    "sdk_key": "api.position",
+    "sdk_method": "position",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/order/v1/getPosition",
+    "scenario": "empty positions",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "position-X02",
+    "sdk_key": "api.position",
+    "sdk_method": "position",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/order/v1/getPosition",
+    "scenario": "non-empty positions",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "searchScrip-X01",
+    "sdk_key": "api.search.scrip",
+    "sdk_method": "searchScrip",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/order/v1/searchScrip",
+    "scenario": "no match",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "searchScrip-X02",
+    "sdk_key": "api.search.scrip",
+    "sdk_method": "searchScrip",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/order/v1/searchScrip",
+    "scenario": "master-only symbol without Yahoo catalog",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getProfile-X01",
+    "sdk_key": "api.user.profile",
+    "sdk_method": "getProfile",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/user/v1/getProfile",
+    "scenario": "wrong X-PrivateKey with valid bearer",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getProfile-X02",
+    "sdk_key": "api.user.profile",
+    "sdk_method": "getProfile",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/user/v1/getProfile",
+    "scenario": "expired bearer",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "getProfile-X03",
+    "sdk_key": "api.user.profile",
+    "sdk_method": "getProfile",
+    "http_method": "GET",
+    "path": "/rest/secure/angelbroking/user/v1/getProfile",
+    "scenario": "missing bearer",
+    "expect": null,
+    "live_policy": "READ_ONLY_CAPTURE"
+  },
+  {
+    "id": "placeOrderFullResponse-X01",
+    "sdk_key": "api.order.placefullresponse",
+    "sdk_method": "placeOrderFullResponse",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/order/v1/placeOrder",
+    "scenario": "captured STOPLOSS/STOPLOSS_LIMIT",
+    "expect": null,
+    "live_policy": "CAPTURE_ONLY_MUTATION"
+  },
+  {
+    "id": "placeOrderFullResponse-X02",
+    "sdk_key": "api.order.placefullresponse",
+    "sdk_method": "placeOrderFullResponse",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/order/v1/placeOrder",
+    "scenario": "captured AMO",
+    "expect": null,
+    "live_policy": "CAPTURE_ONLY_MUTATION"
+  },
+  {
+    "id": "placeOrderFullResponse-X03",
+    "sdk_key": "api.order.placefullresponse",
+    "sdk_method": "placeOrderFullResponse",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/order/v1/placeOrder",
+    "scenario": "captured IOC",
+    "expect": null,
+    "live_policy": "CAPTURE_ONLY_MUTATION"
+  },
+  {
+    "id": "placeOrderFullResponse-X04",
+    "sdk_key": "api.order.placefullresponse",
+    "sdk_method": "placeOrderFullResponse",
+    "http_method": "POST",
+    "path": "/rest/secure/angelbroking/order/v1/placeOrder",
+    "scenario": "captured partial fill",
+    "expect": null,
+    "live_policy": "CAPTURE_ONLY_MUTATION"
+  }
+]
