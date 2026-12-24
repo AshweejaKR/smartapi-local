@@ -114,4 +114,6 @@ Normal tests use mocked master, Yahoo and Angel One transports. The optional Yah
 
 See [offline parity tests](tests/parity/README.md) for the 110-scenario starter matrix covering all 38 SDK route keys. Genuine Angel One response captures are still missing; the example comparison reports all 110 as BLOCKED. **Do not run `smartapi_parity.py` with real credentials until the live-order safety blockers are fixed.** No actual broker parity is claimed.
 
+Direct SDK-to-SDK testing is also available through [sdk_runner.py](tests/parity/README.md#direct-sdk-to-sdk-runner-54-cases--all-38-methods): 54 configurable cases cover all 38 methods, compare returned pattern and exact content separately, and support market/off-market/available-cash scenarios without clock gating. Live mutation requires explicit opt-in and isolated LOCAL confirmation; SDK 1.5.5 individual-order-details remains blocked.
+
 See [CODE_REDUCTION_PLAN.md](CODE_REDUCTION_PLAN.md) for proposed simplification work, not yet implemented.

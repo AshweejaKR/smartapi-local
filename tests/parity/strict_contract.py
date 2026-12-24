@@ -22,7 +22,8 @@ def compare(real, local, exceptions=()):
         if (not path.startswith("/") or "*" in path or path in rules
                 or rule["kind"] not in ALLOWED_KINDS or not rule.get("reason", "").strip()):
             raise ValueError("Invalid or duplicate exception rule")
-        if not path.startswith(("/http/body/", "/sdk/result/", "/sdk/message/")):
+        if not path.startswith(("/http/body/", "/sdk/result/")) and not (
+                path == "/sdk/result" and rule["kind"] == "generated_id"):
             raise ValueError("Only body/result scalar values may differ")
         leaf = path.rsplit("/", 1)[-1]
         if leaf.lower() in {"status", "message", "errorcode", "errortype", "error_type",
