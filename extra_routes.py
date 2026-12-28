@@ -148,11 +148,14 @@ async def gtt_create(request):
         return fail("Invalid GTT parameters", "AB9001")
     with connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
+        auth = active_session(request)
+        if auth is None:
+            return failed("Invalid or expired token", 403)
         rule_id = next_gtt_id(conn)
         stamp = now()
         conn.execute(
             "INSERT INTO gtt_rules VALUES (?, ?, 'NEW', ?, ?, ?)",
-            (rule_id, active_session(request)["client_code"], json.dumps(data, sort_keys=True), stamp, stamp),
+            (rule_id, auth["client_code"], json.dumps(data, sort_keys=True), stamp, stamp),
         )
     return ok({"id": rule_id})
 

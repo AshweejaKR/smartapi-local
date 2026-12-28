@@ -104,3 +104,13 @@ def test_parity_cleanup_removes_temporary_user(tmp_path):
     with sqlite3.connect(db) as conn:
         assert conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0
         assert conn.execute("SELECT COUNT(*) FROM accounts").fetchone()[0] == 0
+
+
+def test_sdk_import_stub_is_scoped_to_ip_lookup():
+    import requests
+    from conftest import _sdk_import_request
+
+    assert _sdk_import_request(None, "GET", "https://api.ipify.org").text == "127.0.0.1"
+    with pytest.raises(AssertionError):
+        _sdk_import_request(None, "GET", "https://apiconnect.angelone.in")
+    assert requests.Session.request is not _sdk_import_request

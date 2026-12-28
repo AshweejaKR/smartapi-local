@@ -10,7 +10,7 @@ import smartapi_parity as parity
 import market
 import fault
 from common import connect
-from conftest import sign_in
+from conftest import auth_headers
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
@@ -24,9 +24,6 @@ def client(tmp_path, monkeypatch):
             conn.execute("UPDATE rate_limit_config SET enabled=0")
             conn.execute("UPDATE accounts SET available_balance=100000")
         yield c
-
-def headers(client):
-    return {"Authorization": f"Bearer {sign_in(client)['jwtToken']}"}
 
 @pytest.mark.xfail(strict=True, raises=AssertionError, reason="P1-1: existing runner ignores stable-value differences")
 def test_parity_message_mismatch_cannot_pass(tmp_path, monkeypatch):
@@ -48,13 +45,13 @@ def test_parity_second_list_row_must_be_checked():
 
 @pytest.mark.xfail(strict=True, raises=AssertionError, reason="P1-4: stricter key policy; actual broker policy requires capture")
 def test_bad_api_key_rejected_after_login(client):
-    h = {**headers(client), "X-PrivateKey": "not-the-valid-key"}
+    h = {**auth_headers(client), "X-PrivateKey": "not-the-valid-key"}
     res = client.get("/rest/secure/angelbroking/user/v1/getRMS", headers=h)
     assert res.json()["status"] is False
 
 @pytest.mark.xfail(strict=True, raises=AssertionError, reason="P1-7: search only uses Yahoo mapping table")
 def test_search_sees_master_without_yahoo_mapping(client):
-    res = client.post("/rest/secure/angelbroking/order/v1/searchScrip", headers=headers(client),
+    res = client.post("/rest/secure/angelbroking/order/v1/searchScrip", headers=auth_headers(client),
                       json={"exchange": "NSE", "searchscrip": "TCS"})
     assert any(row["symboltoken"] == "11536" for row in res.json()["data"])
 
@@ -83,5 +80,27 @@ def test_invalid_refresh_not_echoed(client):
 def test_gtt_negative_quantity_rejected(client):
     req = {"tradingsymbol":"SBIN-EQ","symboltoken":"3045","exchange":"NSE",
            "transactiontype":"BUY","producttype":"MARGIN","price":95,"qty":-2,"triggerprice":96}
-    res = client.post("/gtt-service/rest/secure/angelbroking/gtt/v1/createRule", headers=headers(client), json=req)
+    res = client.post("/gtt-service/rest/secure/angelbroking/gtt/v1/createRule", headers=auth_headers(client), json=req)
     assert res.json()["status"] is False
+
+
+def test_gtt_expiry_during_create_returns_auth_error_without_insert(client, monkeypatch):
+    import extra_routes
+
+    h = auth_headers(client)
+    lookup = extra_routes.active_session
+    calls = 0
+
+    def expires(request):
+        nonlocal calls
+        calls += 1
+        return lookup(request) if calls == 1 else None
+
+    monkeypatch.setattr(extra_routes, "active_session", expires)
+    req = {"tradingsymbol": "SBIN-EQ", "symboltoken": "3045", "exchange": "NSE",
+           "transactiontype": "BUY", "producttype": "MARGIN", "price": 95, "qty": 1, "triggerprice": 96}
+    response = client.post("/gtt-service/rest/secure/angelbroking/gtt/v1/createRule", headers=h, json=req)
+    assert response.status_code == 403
+    assert response.json()["status"] is False and response.json()["errorcode"] == "AG8001"
+    with connect() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM gtt_rules").fetchone()[0] == 0

@@ -247,6 +247,10 @@ async def place_order(request):
     return success(row)
 
 
+def owned_order(conn, order_id, client_code):
+    return conn.execute("SELECT * FROM orders WHERE order_id=? AND client_code=?", (order_id, client_code)).fetchone()
+
+
 async def modify_order(request):
     auth = active_session(request)
     if auth is None:
@@ -254,10 +258,7 @@ async def modify_order(request):
     data = await payload(request)
     order_id = str(data.get("orderid", ""))
     with connect() as conn:
-        row = conn.execute(
-            "SELECT * FROM orders WHERE order_id=? AND client_code=?",
-            (order_id, auth["client_code"]),
-        ).fetchone()
+        row = owned_order(conn, order_id, auth["client_code"])
     if row is None:
         return fail("Order not found", "AB1010", 404)
     if row["status"] not in OPEN:
@@ -277,10 +278,7 @@ async def modify_order(request):
 
     with connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        current = conn.execute(
-            "SELECT * FROM orders WHERE order_id=? AND client_code=?",
-            (order_id, auth["client_code"]),
-        ).fetchone()
+        current = owned_order(conn, order_id, auth["client_code"])
         if current is None or current["status"] not in OPEN:
             return fail("Only an open order can be modified", "AB1011")
         try:
@@ -316,10 +314,7 @@ async def cancel_order(request):
     order_id = str((await payload(request)).get("orderid", ""))
     with connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        row = conn.execute(
-            "SELECT * FROM orders WHERE order_id=? AND client_code=?",
-            (order_id, auth["client_code"]),
-        ).fetchone()
+        row = owned_order(conn, order_id, auth["client_code"])
         if row is None:
             return fail("Order not found", "AB1010", 404)
         if row["status"] not in OPEN:
@@ -426,13 +421,8 @@ def fill_order(order_id, ltp):
                 return
         fill_price = ltp if row["order_type"] == "MARKET" else row["price"]
         charges = calculate_charges(conn, fill_price, row["quantity"], row["transaction_type"])
-        values = {
-            "exchange": row["exchange"], "tradingsymbol": row["tradingsymbol"],
-            "symboltoken": row["symboltoken"], "product_type": row["product_type"],
-            "transaction_type": row["transaction_type"], "quantity": row["quantity"],
-        }
         try:
-            needed = required_funds(conn, row["client_code"], values, fill_price)
+            needed = required_funds(conn, row["client_code"], row, fill_price)
         except ValueError as exc:
             return close_order(conn, order_id, "REJECTED", str(exc))
         if needed > round(free_cash(conn, row["client_code"], order_id), 2):
@@ -496,10 +486,11 @@ def check_open_orders():
             fill_order(row["order_id"], ltp)
 
 
-async def order_checker():
+async def order_checker(lock):
     while True:
         try:
-            await asyncio.to_thread(check_open_orders)
+            async with lock:
+                await asyncio.to_thread(check_open_orders)
         except Exception:
             LOGGER.exception("order checker failed")
         await asyncio.sleep(setting("SMARTAPI_ORDER_CHECK_INTERVAL_MS", 100) / 1000)

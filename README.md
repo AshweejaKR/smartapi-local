@@ -98,7 +98,7 @@ c /local/v1/market/clear       "{$I}"
 
 ## Simulation boundaries
 
-The local order engine implements MARKET and LIMIT fills, not full broker stop-loss, AMO, IOC or partial-fill semantics. Locally generated OI, GTT, margin, charges, EDIS and derivatives analytics are simulator responses unless explicitly proxied by [ROUTES.md](ROUTES.md#source-routing). The dummy candle source currently returns 25 rows ending at the requested end time, which can precede the requested start. HIJACK returns saved minute rows without re-aggregation for other intervals. These limitations remain Phase 14 work. Admin position reset currently clears positions/holdings and used funds but leaves account realized P&L unchanged, despite the reset description saying otherwise.
+The local order engine implements MARKET and LIMIT fills, not full broker stop-loss, AMO, IOC or partial-fill semantics. Locally generated OI, GTT, margin, charges, EDIS and derivatives analytics are simulator responses unless explicitly proxied by [ROUTES.md](ROUTES.md#source-routing). The dummy candle source currently returns 25 rows ending at the requested end time, which can precede the requested start. HIJACK returns saved minute rows without re-aggregation for other intervals. These limitations remain Phase 14 work. Admin position reset clears positions/holdings and used funds, preserving realized P&L, balances, fees and order/trade history. A full reset waits for the background order checker to finish its current pass before clearing the cache. Deleting a user or performing a full reset discards the corresponding local in-memory broker sessions after the SQLite transaction commits; it does not send broker logout or other upstream mutations.
 
 ## Test
 
@@ -110,7 +110,7 @@ python -m pytest tests/parity -q
 python -m pytest tests/test_known_regressions.py --runxfail -q
 ```
 
-Normal tests use mocked master, Yahoo and Angel One transports. The optional Yahoo integration test needs `SMARTAPI_LIVE_YAHOO=1`. The Phase 14 suite includes offline comparator/inventory tests and eight strict XFAIL regression tests; `--runxfail` deliberately exposes the unresolved failures.
+Normal tests use mocked master, Yahoo and Angel One transports. The SDK 1.5.5 import-time public-IP request to api.ipify.org is stubbed during test collection only; SDK REST calls retain their real HTTP transport to the isolated local server. The optional Yahoo integration test needs `SMARTAPI_LIVE_YAHOO=1`. The Phase 14 suite includes offline comparator/inventory tests and eight strict XFAIL regression tests; `--runxfail` deliberately exposes the unresolved failures.
 
 See [offline parity tests](tests/parity/README.md) for the 110-scenario starter matrix covering all 38 SDK route keys. Genuine Angel One response captures are still missing; the example comparison reports all 110 as BLOCKED. **Do not run `smartapi_parity.py` with real credentials until the live-order safety blockers are fixed.** No actual broker parity is claimed.
 

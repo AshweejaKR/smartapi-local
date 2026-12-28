@@ -1,4 +1,4 @@
-﻿"""Real HTTP fixtures; the official SDK and its transport are never patched."""
+﻿"""Real HTTP fixtures; SDK REST calls use the unmodified SDK and real HTTP."""
 import socket
 import sqlite3
 import threading
@@ -7,8 +7,20 @@ import time
 import httpx
 import pandas as pd
 import pytest
-from SmartApi import SmartConnect
+import requests
+from unittest.mock import patch
 import uvicorn
+
+# SDK 1.5.5 discovers its public IP during import. Keep collection offline.
+def _sdk_import_request(session, method, url, *args, **kwargs):
+    assert method.upper() == "GET" and url == "https://api.ipify.org", "Unexpected SDK import request"
+    response = requests.Response()
+    response.status_code = 200
+    response._content = b"127.0.0.1"
+    return response
+
+with patch.object(requests.Session, "request", _sdk_import_request):
+    from SmartApi import SmartConnect
 
 import angelone_proxy
 import app as app_module

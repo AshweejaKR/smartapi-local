@@ -1,6 +1,4 @@
 """Phase 14 REAL-vs-LOCAL SmartAPI parity runner."""
-from __future__ import annotations
-
 import json, math, os, sqlite3, time
 import logzero
 from datetime import datetime, timedelta

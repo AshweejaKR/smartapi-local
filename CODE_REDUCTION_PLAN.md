@@ -1,10 +1,10 @@
 # SmartAPI Local — code reduction review
 
-**Status: proposal only.** No application refactor is made on `smartapi-parity-tests`. First preserve behavior with capture-backed tests and fix live-write safety. Do not delete features or merge distinct contracts just to reduce LOC.
+**Status: approved small reductions implemented; broader reductions deferred.** R-1–R-8 and D-1 from the audit summary were approved along with the separate B-1–B-5 maintenance fixes. R-9 (centralized authentication) and legacy parity runner removal remain deferred. No live broker capture or trading was performed. Do not delete features or merge distinct contracts just to reduce LOC.
 
 ## Measured baseline
 
-The reviewed main commit has 17 top-level Python modules. Core hotspots: market.py (679 lines), admin.py (623), orders.py (511), smartapi_parity.py (486), extra_routes.py (419), app.py (347), angelone_proxy.py (310), market_controls.py (261), auth.py (233). scripts/audit_yahoo_mapping.py has 612 lines. These are current file sizes, not claimed savings. No production LOC reduction has been implemented.
+The reviewed main commit has 17 top-level Python modules. Core hotspots: market.py (679 lines), admin.py (623), orders.py (511), smartapi_parity.py (486), extra_routes.py (419), app.py (347), angelone_proxy.py (310), market_controls.py (261), auth.py (233). scripts/audit_yahoo_mapping.py has 612 lines. These are current file sizes, not claimed savings. These are historical sizes before the approved work; see implementation record below.
 
 ## Candidate reductions
 
@@ -25,10 +25,45 @@ The reviewed main commit has 17 top-level Python modules. Core hotspots: market.
 
 ## Execution order and guardrails
 
-1. Fix confirmed live-write gating/cleanup risk and false-PASS comparison before attempting any live parity. Current branch only installs offline comparator, regression tests and documentation.
+1. Fix confirmed live-write gating/cleanup risk and false-PASS comparison before attempting any live parity. Legacy live safety and genuine capture gaps remain unresolved; do not run the legacy runner with real credentials.
 2. Capture schema and SDK behavior for every alias; verify actual broker contract, including errors and empty vs populated data. Keep production account credentials and raw capture outside Git.
-3. Implement CR-1/2 first only after approval. Each candidate gets its own small commit, before/after nonblank LOC measured; do not invent savings. Confirm no route, branch or behavior was removed.
-4. CR-3 through CR-12 are optional, only if a measured improvement exists with passing tests. Reject complexity increases, unnecessary factories/wrappers and speculative abstractions. Keep files focused; breaking a large file into many smaller files without removing duplication is not code reduction.
+3. The narrower approved R-1–R-8 changes are implemented below. Require separate approval for broader CR-1/2 work, measure before/after nonblank LOC, and confirm no route, branch or behavior was removed.
+4. Remaining CR-3 through CR-12 work is optional, only if a measured improvement exists with passing tests. Reject complexity increases, unnecessary factories/wrappers and speculative abstractions. Keep files focused; breaking a large file into many smaller files without removing duplication is not code reduction.
 5. Run smoke, full offline, comparator/inventory and known regressions. Do not loosen XFAIL assertions; remove strict marker only after confirmed fix. Update README, routes and plan in same commit for any behavior change. No live orders or capture without separate approval.
 
-**Proposed vs implemented:** No code reduction applied. No claim of actual broker parity. Phase 14 remains IN PROGRESS.
+## Approved implementation record
+
+| ID | Implemented |
+|---|---|
+| R-1 | One proxy path/method/source map; SDK inventory and special order-details GET preserved. |
+| R-2 | Existing owned-table loop includes accounts and sessions. |
+| R-3/R-4 | Fill passes its row to required_funds; modify/cancel share client-scoped lookup, retaining both transactional checks. |
+| R-5 | Reuse charges.money for admin fund input rounding only. |
+| R-6/R-7/R-8 | Remove unused imports, reuse existing broker header builder and test auth helper. |
+| D-1 | Link common configuration/market documentation instead of duplicating it. |
+| B-1 | Await current checker pass before full reset; regression models an in-flight cache write. |
+| B-2 | Correct reset wording; realized P&L remains preserved. |
+| B-3 | Discard relevant in-memory sessions after successful delete/reset transactions; retain unrelated sessions and shared internal broker on delete. |
+| B-4 | Stub SDK collection-time IP lookup only; no change to production SDK or test HTTP calls. |
+| B-5 | Recheck GTT authentication before insertion; return existing 403 envelope rather than dereferencing an expired session. |
+
+R-9 and removal of the legacy parity runner are not approved; the 8 strict XFAIL tests and 110/54 parity cases remain intact. No claim of actual broker parity. Phase 14 remains IN PROGRESS.
+
+### Verified offline results
+
+- Full suite: 259 passed, 1 skipped (optional live Yahoo), 8 strict XFAIL; no unexpected failures.
+- Smoke: 67 passed; parity comparator/inventory suite: 21 passed (included in full suite).
+- The two full-reset regressions passed in five independent reruns (10 passes).
+- SDK validation-only: 54 cases/38 methods. Empty capture comparator: 110 BLOCKED, expected nonzero exit. Running known regressions with --runxfail gave 8 expected failures and 1 passing GTT expiry regression.
+
+Physical Python LOC (nonblank LOC in parentheses), compared with branch ce24ec0:
+
+| Scope | Before | After |
+|---|---:|---:|
+| Production (excluding legacy runner) | 4,307 (3,650) | 4,290 (3,627) |
+| Legacy runner | 486 (430) | 484 (429) |
+| Scripts | 661 (583) | 656 (578) |
+| Tests | 3,947 (3,345) | 4,096 (3,467) |
+| Total | 9,401 (8,008) | 9,526 (8,101) |
+
+Production + legacy + scripts shrank by 24 physical lines; new regression coverage increases overall Python LOC. The original estimates were proposals, not a quota. No test was removed or weakened to meet a line target.

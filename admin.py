@@ -1,7 +1,7 @@
 """Plain Jinja simulator controls, monitoring and confirmed resets."""
 import asyncio
 from datetime import datetime
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 import re
 import sqlite3
@@ -13,8 +13,9 @@ from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 import admin_session
+import angelone_proxy
 from auth import default_user, invalidate_sessions, password_hash
-from charges import CHARGE_FIELDS, init_charges, pnl_values
+from charges import CHARGE_FIELDS, init_charges, money, pnl_values
 from common import OWNED_TABLES, connect, delete_client, record_audit
 from fault import LOCK as FAULT_LOCK, active_fault, clear_fault, start_fault
 import instrument_master
@@ -341,15 +342,7 @@ async def edit_user(request: Request, old_client_code: str):
                         data["name"], data["email"], data["mobile"], old_client_code,
                     ),
                 )
-                conn.execute(
-                    "UPDATE accounts SET client_code=? WHERE client_code=?",
-                    (new_code, old_client_code),
-                )
-                conn.execute(
-                    "UPDATE sessions SET client_code=? WHERE client_code=?",
-                    (new_code, old_client_code),
-                )
-                for table in OWNED_TABLES:
+                for table in ("accounts", "sessions", *OWNED_TABLES):
                     conn.execute(f"UPDATE {table} SET client_code=? WHERE client_code=?", (new_code, old_client_code))
                 record_audit(conn, "user.updated", f"Previous client code: {old_client_code}", new_code)
         except sqlite3.IntegrityError:
@@ -391,8 +384,11 @@ async def delete_user(client_code: str):
         ).fetchone()
         if found is None:
             return redirect("/admin/users", "User not found.")
+        ids = [row[0] for row in conn.execute("SELECT id FROM sessions WHERE client_code=?", (client_code,))]
         delete_client(conn, client_code)
         record_audit(conn, "user.deleted", "User and owned activity deleted", client_code)
+    for session_id in ids:
+        angelone_proxy.drop_session(session_id)
     return redirect("/admin/users", "User deleted.")
 
 
@@ -426,9 +422,7 @@ async def change_funds(request: Request, client_code: str):
     data = await form_data(request)
     action = data.get("action")
     try:
-        amount = Decimal(data.get("amount", "")).quantize(
-            Decimal("0.01"), rounding=ROUND_HALF_UP
-        )
+        amount = money(data.get("amount", ""))
         if not amount.is_finite() or amount <= 0 or amount > Decimal("1000000000"):
             raise InvalidOperation
     except (InvalidOperation, ValueError):
@@ -496,7 +490,7 @@ async def stop_fault():
 RESETS = {
     "today": ("Clear today's activity", "Delete orders created today and today's trades, including trades and events belonging to those orders. Release their open reservations. Keep cash, charges, positions and holdings. Dates use the server's local clock."),
     "open-orders": ("Clear open orders", "Delete all OPEN/PENDING orders and their events, releasing reserved funds. Keep filled orders and trades."),
-    "positions": ("Clear positions", "Delete all positions and holdings; clear used funds and realized P&L. Keep funded balances, charged fees, order/trade history and open-order reservations. No closing trades are created."),
+    "positions": ("Clear positions", "Delete all positions and holdings; clear used funds. Keep funded balances, realized P&L, charged fees, order/trade history and open-order reservations. No closing trades are created."),
     "hijack": ("Clear HIJACK overrides", "Delete every HIJACK quote and candle override. All symbols return to the configured provider."),
     "rate-limits": ("Restore rate-limit defaults", "Replace all rate-limit rules with simulator defaults and clear every request counter."),
     "charges": ("Restore charge defaults", "Restore zero-rate simulator charge defaults. Historical charges on accounts and trades remain unchanged."),
@@ -557,15 +551,24 @@ async def reset_simulator(request: Request, action: str):
         return templates.TemplateResponse(request, "reset_confirm.html", {"action": action, "reset": None}, status_code=404)
     if (await form_data(request)).get("confirm") != "RESET":
         return templates.TemplateResponse(request, "reset_confirm.html", {"action": action, "reset": RESETS[action], "error": "Type RESET to confirm this operation."}, status_code=400)
+    if action == "full":
+        async with request.app.state.order_check_lock:
+            apply_reset(action)
+    else:
+        apply_reset(action)
+    return redirect("/admin", RESETS[action][0] + " completed.")
+
+
+def apply_reset(action):
     with FAULT_LOCK, connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
         reset_state(conn, action)
     if action in {"rate-limits", "full"}:
         limiter.clear()
     if action == "full":
+        angelone_proxy.clear_sessions()
         clear_fault()
         CACHE.clear()
-    return redirect("/admin", RESETS[action][0] + " completed.")
 
 
 def setting_rows():

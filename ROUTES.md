@@ -45,7 +45,7 @@ Methods come from the corresponding public SDK method. `api.token` and `api.refr
 
 ## Source routing
 
-Current implementation in `app.py` and `angelone_proxy.py`:
+The broker-forwarded path, HTTP method and configured source are defined once in `angelone_proxy.ROUTES`; `app.py` uses that mapping. All SDK routes are still registered and independently inventory-tested. The order-details template expands its order ID only for the forwarded GET.
 
 | Source setting | Routes forwarded to Angel One when enabled |
 |---|---|

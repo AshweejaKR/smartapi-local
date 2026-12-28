@@ -1,6 +1,6 @@
 # Phase 14: offline SmartAPI response contract tests
 
-This folder compares sanitized REAL and LOCAL captures only; it does not make live requests. Baseline implementation: main `37976c5e7b5c4ed4f1c3e5550d1799ca04cf679d`, SDK 1.5.5.
+The offline comparator compares sanitized REAL and LOCAL captures only and makes no live requests. This folder also contains the separately gated direct SDK runner described below; its validation-only mode does not make live requests. Baseline implementation: main `37976c5e7b5c4ed4f1c3e5550d1799ca04cf679d`, SDK 1.5.5.
 
 ## Run
 
