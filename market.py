@@ -17,6 +17,7 @@ import yfinance as yf
 
 from auth import active_session, payload
 from common import connect, fail, failed, ok
+import angelone_proxy
 import instrument_master
 from server_config import effective_source
 
@@ -443,8 +444,6 @@ def _item(exchange, symboltoken, tradingsymbol=None):
 
 
 def _angel_quote(exchange, symboltoken, tradingsymbol, client_code=None):
-    import angelone_proxy
-
     try:
         reply = angelone_proxy.broker_for_client(client_code).forward(
             "/rest/secure/angelbroking/order/v1/getLtpData",
@@ -490,8 +489,6 @@ def _hijack_item(exchange, symboltoken, tradingsymbol=None):
 
 def get_quote(exchange, symboltoken, tradingsymbol=None, client_code=None):
     """Quote from HIJACK, else the effective source: DUMMY, ANGELONE or YAHOO."""
-    from angelone_proxy import AngelOneLoginError
-
     override = hijack_for(exchange, symboltoken)
     if override:  # a local test control: overrides every configured source
         return {**_hijack_item(exchange, symboltoken, tradingsymbol), **_hijack_quote(override)}
@@ -502,7 +499,7 @@ def get_quote(exchange, symboltoken, tradingsymbol=None, client_code=None):
     if selected == "angelone":
         try:
             return _angel_quote(exchange, symboltoken, tradingsymbol or "", client_code)
-        except AngelOneLoginError as exc:
+        except angelone_proxy.AngelOneLoginError as exc:
             # The internal login failed: market data is now Yahoo for this process.
             if effective_source("market_data_source") != "yahoo":
                 raise MarketDataError(str(exc), "AB2001", 503) from exc
