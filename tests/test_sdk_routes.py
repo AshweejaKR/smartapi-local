@@ -189,6 +189,16 @@ def test_every_secure_route_rejects_missing_authentication(sdk_server, method, p
     assert response.json()["errorcode"] == "AG8001"
 
 
+def other_client(server, code, key, name, email, mobile):
+    assert server.http.post("/admin/users/add", data={
+        "client_code": code, "password": "password", "api_key": key,
+        "totp": "123456", "name": name, "email": email, "mobile": mobile,
+    }).status_code == 303
+    other = SmartConnect(api_key=key, root=server.sdk.root)
+    data(other.generateSession(code, "password", "123456"))
+    return other
+
+
 def test_gtt_lifecycle_pagination_ownership_and_restart(sdk_server):
     sdk = sdk_server.sdk
     first = sdk.gttCreateRule(deepcopy(GTT))
@@ -198,13 +208,7 @@ def test_gtt_lifecycle_pagination_ownership_and_restart(sdk_server):
     assert sdk.gttModifyRule({"id": first, "price": 92}) == first
     assert data(sdk.gttDetails(first))["price"] == 92
     assert data(sdk.gttDetails(first))["qty"] == GTT["qty"]
-    assert sdk_server.http.post("/admin/users/add", data={
-        "client_code": "GTT002", "password": "password", "api_key": "GTT_KEY",
-        "totp": "123456", "name": "Second User", "email": "gtt@example.test",
-        "mobile": "9000000001",
-    }).status_code == 303
-    other = SmartConnect(api_key="GTT_KEY", root=sdk.root)
-    data(other.generateSession("GTT002", "password", "123456"))
+    other = other_client(sdk_server, "GTT002", "GTT_KEY", "Second User", "gtt@example.test", "9000000001")
     assert data(other.gttLists(["FORALL"], 1, 10)) == []
     failure(other.gttDetails(first))
     failure(other.gttCancelRule({"id": first}))
@@ -264,13 +268,7 @@ def test_individual_order_identifiers_and_ownership(sdk_server):
         assert data(details(sdk, placed[key]))["orderid"] == placed["orderid"]
     # Generic helper intentionally returns None on non-200 responses upstream.
     assert details(sdk, "missing") is None
-    sdk_server.http.post("/admin/users/add", data={
-        "client_code": "ORDER002", "password": "password", "api_key": "ORDER_KEY",
-        "totp": "123456", "name": "Other Order User", "email": "order@example.test",
-        "mobile": "9000000002",
-    })
-    other = SmartConnect(api_key="ORDER_KEY", root=sdk.root)
-    data(other.generateSession("ORDER002", "password", "123456"))
+    other = other_client(sdk_server, "ORDER002", "ORDER_KEY", "Other Order User", "order@example.test", "9000000002")
     assert data(other.orderBook()) == []
     assert details(other, placed["orderid"]) is None
     assert details(other, placed["uniqueorderid"]) is None
@@ -330,12 +328,6 @@ def test_position_conversion_rejects_invalid_or_unowned_quantities(sdk_server):
                     {"transactiontype": "SELL"}, {"symboltoken": "2885"}):
         failure(sdk.convertPosition({**conversion, **changed}))
     assert (data(sdk.position()), data(sdk.holding()), data(sdk.rmsLimit())) == before
-    sdk_server.http.post("/admin/users/add", data={
-        "client_code": "CONVERT002", "password": "password", "api_key": "CONVERT_KEY",
-        "totp": "123456", "name": "Other User", "email": "convert@example.test",
-        "mobile": "9000000003",
-    })
-    other = SmartConnect(api_key="CONVERT_KEY", root=sdk.root)
-    data(other.generateSession("CONVERT002", "password", "123456"))
+    other = other_client(sdk_server, "CONVERT002", "CONVERT_KEY", "Other User", "convert@example.test", "9000000003")
     failure(other.convertPosition(conversion))
     assert data(other.position()) == []
