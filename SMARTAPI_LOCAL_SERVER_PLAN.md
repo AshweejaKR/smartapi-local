@@ -2,7 +2,7 @@
 
 ## Goal
 
-Local SmartAPI REST server. Official SDK works when only `root` changes.
+Target: drop-in SmartAPI REST compatibility, with root and authentication/account identity as the only client configuration changes. This goal is not yet fully verified; SDK 1.5.5 individual-order-details currently needs a local-root-aware helper (see ROUTES.md). WebSocket APIs are out of scope.
 
 ## Status
 
@@ -20,41 +20,15 @@ Mapping phases 1–3 and Admin PIN authentication are complete.
 
 ## Sources
 
-The active YAML file (`SMARTAPI_CONFIG_FILE`, else `default.yaml`) selects each source and the client login mode. Admin → Settings edits it atomically; changes apply on restart.
+The active YAML settings, supported modes, default values, credential handling, fallback, instrument master and Yahoo mapping are documented in [README.md](README.md#config) and [source routing](ROUTES.md#source-routing). Real broker state remains outside local SQLite. Do not use a shared dummy-client live-order proxy for parity tests.
 
-- `market_data_source`: `angelone` (default), `yahoo` or `null` (LTP `100.05`, 25 candles).
-- `order_data`, `account_data`: `angelone` or `null` (local SQLite).
-- `client_auth`: `dummy` (default) or `real`.
-- Real broker state stays outside local SQLite.
+## Instruments and market controls
 
-The shipped default is market `angelone`, orders `null`, account `null`, and client authentication `dummy`.
+See [instrument refresh and audited Yahoo catalog](README.md#instruments-and-yahoo-symbols) and [local market controls](ROUTES.md#local-market-controls) for implemented behavior and constraints. HIJACK overrides are server-wide and persisted; clearing HIJACK retains saved candles. Provider-specific simulation limitations are listed under [Simulation boundaries](README.md#simulation-boundaries).
 
-Supported with `client_auth: dummy`: A = all `angelone`; B = market and account `angelone`, orders `null`.
+## Maintenance fixes
 
-## Login modes
-
-- `dummy`: local users (`DUMMY001` / `password` / `DUMMY_API_KEY` / `123456`). `angelone` routes use one server session from `credentials_file`.
-- `real`: the client's Angel One credentials are validated with the broker; the client gets local tokens only. One in-memory broker session per local session; expired broker tokens are refreshed once, otherwise the local session ends. Real sessions end on restart.
-
-Secrets (API key, password, TOTP seed, broker tokens) never reach SQLite, local tokens, admin pages, logs, audit rows or errors.
-
-## Fallback
-
-If the internal (`dummy`) broker login fails, effective market data is Yahoo for this process. The saved setting is unchanged, the reason is shown in Admin → Settings and audited, and the login is not retried until restart. Order and account routes selected for `angelone` return the broker-unavailable response; they never become local orders.
-
-## Instruments
-
-- Master: GET `https://margincalculator.angelbroking.com/OpenAPI_File/files/OpenAPIScripMaster.json` once per IST calendar day at startup, cached in SQLite; failures keep the last valid cache. Admin → Instruments shows status and offers a manual refresh and lookup.
-- Identity is exchange + token; the display symbol comes from the current master.
-- Yahoo symbols come only from `yahoo_catalog.csv` (VERIFIED audit rows, keyed by exchange + trading symbol), re-resolved to current tokens after each refresh. Rebuild it with `scripts/build_yahoo_catalog.py`.
-- The audit compares prices only for the same market date and labels other rows `STALE`/`NOT_COMPARABLE`.
-
-## Market controls
-
-- REST-only under `/local/v1/market`, authenticated with a local session; documented in `ROUTES.md`. Admin → Market is read-only.
-- HIJACK overrides local `getLtpData`, `quote` and `getCandleData` for one exchange/token in every market source, including Angel One (hijacked tokens are never forwarded). Nothing is written to the broker, Yahoo or the instrument master.
-- LTP set/step/percent keep explicit OHLC/volume; results must stay above zero. Candles are minute-precision IST rows; with HIJACK on, `getCandleData` returns saved candles in range or one synthesized candle, never provider candles. Clearing HIJACK keeps saved candles but ignores them.
-- State persists in SQLite; every change clears that instrument's cache and is audited without secrets.
+Approved small reductions and separate B-1–B-5 maintenance fixes are tracked in [CODE_REDUCTION_PLAN.md](CODE_REDUCTION_PLAN.md). Full reset now waits for the current background order-check pass before clearing the cache. User deletion/full reset discard broker session references only after successful local commit. Position reset preserves realized P&L. GTT create returns the existing auth error if the token expires during the request. Tests stub only the SDK import-time IP lookup; no live trading calls were made.
 
 ## Admin PIN
 
@@ -62,11 +36,16 @@ Browser Admin uses `SMARTAPI_ADMIN_PIN` and a 12-hour in-memory session. The app
 
 ## Phase 14
 
-Compare real and local SDK results for auth, market, orders, portfolio, RMS, history and errors. Ignore dynamic tokens, IDs, timestamps and prices only.
+**Status: IN PROGRESS; test scaffolding added, real parity NOT VERIFIED.**
 
-Keep credentials outside Git. Real orders stay disabled unless enabled. Produce redacted reports and clean up parity-run orders.
+- [Offline parity suite](tests/parity/README.md): 110 starter scenarios across 36 REST routes and 38 SDK keys, exact HTTP/SDK comparisons, matrix inventory checks. Split grouped scenarios and add genuine sanitized captures and lifecycle assertions before claiming complete coverage.
+- Direct SDK sequence: 54 configurable cases cover all 38 methods with shared business inputs and explicit per-account auth/generated references, separate pattern/exact/approved data verdicts, no clock gating and optional balance-category precondition. Actual live invocation requires explicit authorization; the individual-order-details root bug is BLOCKED. This is distinct from the 110-scenario capture inventory.
+- Eight known regressions are strict XFAIL on the baseline. Run with --runxfail to see their failures. They include strict comparison, private-key policy (requires broker capture), master search, candle bounds, invalid-refresh redaction, GTT validation and finite fault duration.
+- Stable keys, types, nested order/array structure, HTTP status/content type, return/exception behavior, messages and codes must match. Use justified path-level dynamic identity, token, ID, time and numeric value exceptions, with format/relationship assertions. Never ignore all list rows or report two unexpected failures as a success.
+- Legacy smartapi_parity.py has incomplete mutation gating (including negative-order requests and LOCAL live-proxy settings), weak comparison and incomplete cleanup reconciliation. **Do not run with real credentials.** Fix the safety gate and validate offline before separate authorization for any live capture. Use existing approved redacted captures for mutating scenarios; never exercise real write routes in CI.
+- Treat synthetic/nonproxied endpoints, local profile, provider search, order lifecycle and response serializer differences as open. Report missing genuine evidence as BLOCKED, not PASS.
 
-Done after successful real run, verified cleanup, reports and recorded differences.
+Done only when required capture-backed HTTP/SDK/lifecycle checks pass, justified differences documented and approved, no unresolved side effects or cleanup uncertainty. Keep secrets and unredacted captures outside Git. See [CODE_REDUCTION_PLAN.md](CODE_REDUCTION_PLAN.md) for implemented and deferred simplification opportunities.
 
 ## Rules
 

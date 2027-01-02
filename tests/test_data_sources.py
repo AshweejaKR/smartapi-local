@@ -274,3 +274,78 @@ def test_credentials_and_broker_tokens_never_leak(server, tmp_path, capsys, capl
     secrets = [*FILE_SECRETS.values(), *BROKER_TOKENS.values(),
                "BROKER-JWT-SECRET-2", REAL["api_key"], REAL["password"]]
     assert [secret for secret in secrets if secret in text] == []
+
+
+@pytest.mark.parametrize("action", ["delete", "full"])
+def test_admin_revokes_broker_registry_after_commit(server, tmp_path, action):
+    from auth import create_session
+    from common import connect
+
+    broker = FakeBroker()
+    with server(broker, order=None, client_auth="real") as client:
+        tokens = [real_login(client).json()["data"] for _ in range(2)]
+        revoked = set(angelone_proxy.SESSIONS)
+        assert len(revoked) == 2
+        with connect() as conn:
+            other_id, _ = create_session(conn, "DUMMY001", "real")
+        other = object()
+        angelone_proxy.register_session(other_id, other)
+        if action == "delete":
+            response = client.post(f"/admin/users/{REAL['client']}/delete", follow_redirects=False)
+            assert angelone_proxy.SESSIONS == {other_id: other}
+        else:
+            response = client.post("/admin/resets/full", data={"confirm": "RESET"}, follow_redirects=False)
+            assert angelone_proxy.SESSIONS == {}
+        assert response.status_code == 303
+        assert not revoked & set(angelone_proxy.SESSIONS)
+        for token in tokens:
+            assert client.get(PROFILE, headers={"Authorization": "Bearer " + token["jwtToken"]}).status_code == 403
+        assert not broker.paths(angelone_proxy.LOGOUT_PATH)
+
+
+def test_proxy_details_expands_identifier_and_unknown_route_fails_closed(server):
+    broker = FakeBroker()
+    with server(broker) as client:
+        headers = auth_headers(client)
+        path = angelone_proxy.ORDER_DETAILS_PATH + "abc123"
+        assert client.get(path, headers=headers).json()["data"] == {"remote": path}
+        assert broker.paths(path)[-1][0:3] == ("GET", path, None)
+        before = list(broker.calls)
+        assert client.get("/rest/secure/angelbroking/order/v1/unknown", headers=headers).status_code == 404
+        assert broker.calls == before
+
+
+def test_failed_admin_full_reset_keeps_broker_sessions(server, monkeypatch):
+    import admin
+
+    broker = FakeBroker()
+    with server(broker, order=None, client_auth="real") as client:
+        tokens = real_login(client).json()["data"]
+        before = dict(angelone_proxy.SESSIONS)
+
+        def failed_audit(*args):
+            raise sqlite3.OperationalError("forced reset rollback")
+
+        with monkeypatch.context() as patch:
+            patch.setattr(admin, "record_audit", failed_audit)
+            with pytest.raises(sqlite3.OperationalError):
+                client.post("/admin/resets/full", data={"confirm": "RESET"})
+        assert angelone_proxy.SESSIONS == before
+        assert client.get(PROFILE, headers={"Authorization": "Bearer " + tokens["jwtToken"]}).status_code == 200
+
+
+def test_proxy_inventory_preserves_source_and_http_method():
+    # Independent expected source groups; nonproxy SDK routes must stay local.
+    expected = {
+        "market_data_source": {"getLtpData", "quote", "getCandleData", "getOIData"},
+        "order_data": {"placeOrder", "modifyOrder", "cancelOrder", "getOrderBook", "getTradeBook",
+                       "getPosition", "getHolding", "getAllHolding", "convertPosition", "{order_id}"},
+        "account_data": {"getRMS", "batch"},
+    }
+    inventory = {path: method for method, path, _ in app_module.SDK_ROUTES}
+    actual = {source: set() for source in expected}
+    for path, (method, source) in angelone_proxy.ROUTES.items():
+        assert inventory[path] == method
+        actual[source].add(path.rsplit("/", 1)[-1])
+    assert actual == expected
+    assert app_module.proxy_source(PROFILE) is None

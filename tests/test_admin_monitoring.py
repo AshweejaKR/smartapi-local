@@ -263,3 +263,37 @@ def test_admin_market_is_read_only_and_audit_escapes_html(client):
     html = client.get("/admin/audit").text
     assert "<script>alert(1)</script>" not in html
     assert "&lt;script&gt;" in html
+
+
+def test_full_reset_waits_for_inflight_order_checker(client, monkeypatch):
+    """A pre-reset checker pass must not repopulate the cleared cache."""
+    from concurrent.futures import ThreadPoolExecutor, TimeoutError
+    from threading import Event
+
+    entered, release, reset_entered = Event(), Event(), Event()
+    original_form = admin.form_data
+
+    async def observed_form(request):
+        result = await original_form(request)
+        reset_entered.set()
+        return result
+
+    def checker():
+        if not entered.is_set():
+            entered.set()
+            assert release.wait(5)
+            market.CACHE.put("inflight", {"ltp": 100})
+
+    monkeypatch.setattr(orders, "check_open_orders", checker)
+    monkeypatch.setattr(admin, "form_data", observed_form)
+    assert entered.wait(5)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(reset, client, "full")
+        try:
+            assert reset_entered.wait(5)
+            with pytest.raises(TimeoutError):
+                future.result(timeout=.1)
+        finally:
+            release.set()
+        future.result(timeout=5)
+    assert not market.CACHE.values

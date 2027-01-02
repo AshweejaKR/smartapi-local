@@ -1,7 +1,6 @@
 """Daily instrument-master cache, token re-resolution and verified-only Yahoo mappings."""
 import csv
 import importlib.util
-import json
 from pathlib import Path
 import sqlite3
 

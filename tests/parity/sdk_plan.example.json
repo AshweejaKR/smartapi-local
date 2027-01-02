@@ -1,0 +1,846 @@
+{
+  "inputs": {
+    "exchange": null,
+    "tradingsymbol": null,
+    "symboltoken": null,
+    "exchange_tokens": null,
+    "candle_request": null,
+    "oi_request": null,
+    "searchscrip": null,
+    "margin_request": null,
+    "charges_request": null,
+    "greeks_request": null,
+    "gainers_request": null,
+    "buildup_request": null,
+    "order_request": null,
+    "modify_request": null,
+    "order_variety": null,
+    "convert_request": null,
+    "gtt_create_request": null,
+    "gtt_modify_request": null,
+    "gtt_cancel_request": null,
+    "edis_verify_request": null,
+    "tpin_request": null,
+    "gtt_status": [
+      "FORALL"
+    ],
+    "gtt_page": 1,
+    "gtt_count": 10
+  },
+  "cases": [
+    {
+      "id": "login",
+      "method": "generateSession",
+      "args": [
+        {
+          "$auth": "client_code"
+        },
+        {
+          "$auth": "password"
+        },
+        {
+          "$auth": "totp"
+        }
+      ],
+      "exceptions": [
+        {
+          "path": "/sdk/result/data/clientcode",
+          "kind": "identity",
+          "reason": "Different REAL and LOCAL account identity"
+        },
+        {
+          "path": "/sdk/result/data/name",
+          "kind": "identity",
+          "reason": "Different REAL and LOCAL account identity"
+        },
+        {
+          "path": "/sdk/result/data/email",
+          "kind": "identity",
+          "reason": "Different REAL and LOCAL account identity"
+        },
+        {
+          "path": "/sdk/result/data/mobileno",
+          "kind": "identity",
+          "reason": "Different REAL and LOCAL account identity"
+        },
+        {
+          "path": "/sdk/result/data/jwtToken",
+          "kind": "secret",
+          "reason": "Independent session credentials",
+          "pattern": ".+"
+        },
+        {
+          "path": "/sdk/result/data/refreshToken",
+          "kind": "secret",
+          "reason": "Independent session credentials",
+          "pattern": ".+"
+        },
+        {
+          "path": "/sdk/result/data/feedToken",
+          "kind": "secret",
+          "reason": "Independent session credentials",
+          "pattern": ".+"
+        }
+      ]
+    },
+    {
+      "id": "profile",
+      "method": "getProfile",
+      "args": [
+        {
+          "$session": "refresh_token"
+        }
+      ],
+      "exceptions": [
+        {
+          "path": "/sdk/result/data/clientcode",
+          "kind": "identity",
+          "reason": "Different REAL and LOCAL account identity"
+        },
+        {
+          "path": "/sdk/result/data/name",
+          "kind": "identity",
+          "reason": "Different REAL and LOCAL account identity"
+        },
+        {
+          "path": "/sdk/result/data/email",
+          "kind": "identity",
+          "reason": "Different REAL and LOCAL account identity"
+        },
+        {
+          "path": "/sdk/result/data/mobileno",
+          "kind": "identity",
+          "reason": "Different REAL and LOCAL account identity"
+        }
+      ]
+    },
+    {
+      "id": "rms-before",
+      "method": "rmsLimit",
+      "args": [],
+      "exceptions": []
+    },
+    {
+      "id": "ltp",
+      "method": "ltpData",
+      "args": [
+        {
+          "$input": "exchange"
+        },
+        {
+          "$input": "tradingsymbol"
+        },
+        {
+          "$input": "symboltoken"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": "quote-LTP",
+      "method": "getMarketData",
+      "args": [
+        "LTP",
+        {
+          "$input": "exchange_tokens"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": "quote-OHLC",
+      "method": "getMarketData",
+      "args": [
+        "OHLC",
+        {
+          "$input": "exchange_tokens"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": "quote-FULL",
+      "method": "getMarketData",
+      "args": [
+        "FULL",
+        {
+          "$input": "exchange_tokens"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": "candles-ONE_MINUTE",
+      "method": "getCandleData",
+      "args": [
+        {
+          "$merge": [
+            {
+              "$input": "candle_request"
+            },
+            {
+              "interval": "ONE_MINUTE"
+            }
+          ]
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": "candles-THREE_MINUTE",
+      "method": "getCandleData",
+      "args": [
+        {
+          "$merge": [
+            {
+              "$input": "candle_request"
+            },
+            {
+              "interval": "THREE_MINUTE"
+            }
+          ]
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": "candles-FIVE_MINUTE",
+      "method": "getCandleData",
+      "args": [
+        {
+          "$merge": [
+            {
+              "$input": "candle_request"
+            },
+            {
+              "interval": "FIVE_MINUTE"
+            }
+          ]
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": "candles-TEN_MINUTE",
+      "method": "getCandleData",
+      "args": [
+        {
+          "$merge": [
+            {
+              "$input": "candle_request"
+            },
+            {
+              "interval": "TEN_MINUTE"
+            }
+          ]
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": "candles-FIFTEEN_MINUTE",
+      "method": "getCandleData",
+      "args": [
+        {
+          "$merge": [
+            {
+              "$input": "candle_request"
+            },
+            {
+              "interval": "FIFTEEN_MINUTE"
+            }
+          ]
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": "candles-THIRTY_MINUTE",
+      "method": "getCandleData",
+      "args": [
+        {
+          "$merge": [
+            {
+              "$input": "candle_request"
+            },
+            {
+              "interval": "THIRTY_MINUTE"
+            }
+          ]
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": "candles-ONE_HOUR",
+      "method": "getCandleData",
+      "args": [
+        {
+          "$merge": [
+            {
+              "$input": "candle_request"
+            },
+            {
+              "interval": "ONE_HOUR"
+            }
+          ]
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": "candles-ONE_DAY",
+      "method": "getCandleData",
+      "args": [
+        {
+          "$merge": [
+            {
+              "$input": "candle_request"
+            },
+            {
+              "interval": "ONE_DAY"
+            }
+          ]
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": "oi",
+      "method": "getOIData",
+      "args": [
+        {
+          "$input": "oi_request"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": "search",
+      "method": "searchScrip",
+      "args": [
+        {
+          "$input": "exchange"
+        },
+        {
+          "$input": "searchscrip"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": "margin",
+      "method": "getMarginApi",
+      "args": [
+        {
+          "$input": "margin_request"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": "charges",
+      "method": "estimateCharges",
+      "args": [
+        {
+          "$input": "charges_request"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": "greeks",
+      "method": "optionGreek",
+      "args": [
+        {
+          "$input": "greeks_request"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": "gainers",
+      "method": "gainersLosers",
+      "args": [
+        {
+          "$input": "gainers_request"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": "pcr",
+      "method": "putCallRatio",
+      "args": [],
+      "exceptions": []
+    },
+    {
+      "id": "buildup",
+      "method": "oIBuildup",
+      "args": [
+        {
+          "$input": "buildup_request"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": "nse",
+      "method": "nseIntraday",
+      "args": [],
+      "exceptions": []
+    },
+    {
+      "id": "bse",
+      "method": "bseIntraday",
+      "args": [],
+      "exceptions": []
+    },
+    {
+      "id": "orderbook-before",
+      "method": "orderBook",
+      "args": [],
+      "exceptions": []
+    },
+    {
+      "id": "tradebook-before",
+      "method": "tradeBook",
+      "args": [],
+      "exceptions": []
+    },
+    {
+      "id": "positions-before",
+      "method": "position",
+      "args": [],
+      "exceptions": []
+    },
+    {
+      "id": "holding-before",
+      "method": "holding",
+      "args": [],
+      "exceptions": []
+    },
+    {
+      "id": "allholding-before",
+      "method": "allholding",
+      "args": [],
+      "exceptions": []
+    },
+    {
+      "id": "place-scalar",
+      "method": "placeOrder",
+      "args": [
+        {
+          "$input": "order_request"
+        }
+      ],
+      "exceptions": [
+        {
+          "path": "/sdk/result",
+          "kind": "generated_id",
+          "reason": "Different generated order/rule identifier",
+          "pattern": ".+"
+        }
+      ],
+      "approve_mutation": false
+    },
+    {
+      "id": "place-full",
+      "method": "placeOrderFullResponse",
+      "args": [
+        {
+          "$input": "order_request"
+        }
+      ],
+      "exceptions": [
+        {
+          "path": "/sdk/result/data/orderid",
+          "kind": "generated_id",
+          "reason": "Different accepted order identifiers",
+          "pattern": ".+"
+        },
+        {
+          "path": "/sdk/result/data/uniqueorderid",
+          "kind": "generated_id",
+          "reason": "Different accepted order identifiers",
+          "pattern": ".+"
+        }
+      ],
+      "approve_mutation": false
+    },
+    {
+      "id": "modify",
+      "method": "modifyOrder",
+      "args": [
+        {
+          "$merge": [
+            {
+              "$input": "modify_request"
+            },
+            {
+              "orderid": {
+                "$result": "place-full",
+                "pointer": "/data/orderid",
+                "fallback": "PARITY-NO-OWNED-ID"
+              }
+            }
+          ]
+        }
+      ],
+      "exceptions": [
+        {
+          "path": "/sdk/result/data/orderid",
+          "kind": "generated_id",
+          "reason": "Different accepted order identifiers",
+          "pattern": ".+"
+        },
+        {
+          "path": "/sdk/result/data/uniqueorderid",
+          "kind": "generated_id",
+          "reason": "Different accepted order identifiers",
+          "pattern": ".+"
+        }
+      ],
+      "approve_mutation": false
+    },
+    {
+      "id": "details",
+      "method": "individual_order_details",
+      "args": [
+        {
+          "$result": "place-full",
+          "pointer": "/data/uniqueorderid",
+          "fallback": "PARITY-NO-OWNED-ID"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": "cancel-full",
+      "method": "cancelOrder",
+      "args": [
+        {
+          "$result": "place-full",
+          "pointer": "/data/orderid",
+          "fallback": "PARITY-NO-OWNED-ID"
+        },
+        {
+          "$input": "order_variety"
+        }
+      ],
+      "exceptions": [
+        {
+          "path": "/sdk/result/data/orderid",
+          "kind": "generated_id",
+          "reason": "Different accepted order identifiers",
+          "pattern": ".+"
+        },
+        {
+          "path": "/sdk/result/data/uniqueorderid",
+          "kind": "generated_id",
+          "reason": "Different accepted order identifiers",
+          "pattern": ".+"
+        }
+      ],
+      "approve_mutation": false
+    },
+    {
+      "id": "cancel-scalar",
+      "method": "cancelOrder",
+      "args": [
+        {
+          "$result": "place-scalar",
+          "pointer": "",
+          "fallback": "PARITY-NO-OWNED-ID"
+        },
+        {
+          "$input": "order_variety"
+        }
+      ],
+      "exceptions": [
+        {
+          "path": "/sdk/result/data/orderid",
+          "kind": "generated_id",
+          "reason": "Different accepted order identifiers",
+          "pattern": ".+"
+        },
+        {
+          "path": "/sdk/result/data/uniqueorderid",
+          "kind": "generated_id",
+          "reason": "Different accepted order identifiers",
+          "pattern": ".+"
+        }
+      ],
+      "approve_mutation": false
+    },
+    {
+      "id": "convert",
+      "method": "convertPosition",
+      "args": [
+        {
+          "$input": "convert_request"
+        }
+      ],
+      "exceptions": [],
+      "approve_mutation": false
+    },
+    {
+      "id": "orderbook-after",
+      "method": "orderBook",
+      "args": [],
+      "exceptions": []
+    },
+    {
+      "id": "tradebook-after",
+      "method": "tradeBook",
+      "args": [],
+      "exceptions": []
+    },
+    {
+      "id": "positions-after",
+      "method": "position",
+      "args": [],
+      "exceptions": []
+    },
+    {
+      "id": "holding-after",
+      "method": "holding",
+      "args": [],
+      "exceptions": []
+    },
+    {
+      "id": "allholding-after",
+      "method": "allholding",
+      "args": [],
+      "exceptions": []
+    },
+    {
+      "id": "rms-after",
+      "method": "rmsLimit",
+      "args": [],
+      "exceptions": []
+    },
+    {
+      "id": "gtt-create",
+      "method": "gttCreateRule",
+      "args": [
+        {
+          "$input": "gtt_create_request"
+        }
+      ],
+      "exceptions": [
+        {
+          "path": "/sdk/result",
+          "kind": "generated_id",
+          "reason": "Different generated order/rule identifier",
+          "pattern": ".+"
+        }
+      ],
+      "approve_mutation": false
+    },
+    {
+      "id": "gtt-modify",
+      "method": "gttModifyRule",
+      "args": [
+        {
+          "$merge": [
+            {
+              "$input": "gtt_modify_request"
+            },
+            {
+              "id": {
+                "$result": "gtt-create",
+                "pointer": "",
+                "fallback": "PARITY-NO-OWNED-ID"
+              }
+            }
+          ]
+        }
+      ],
+      "exceptions": [
+        {
+          "path": "/sdk/result",
+          "kind": "generated_id",
+          "reason": "Different generated order/rule identifier",
+          "pattern": ".+"
+        }
+      ],
+      "approve_mutation": false
+    },
+    {
+      "id": "gtt-details",
+      "method": "gttDetails",
+      "args": [
+        {
+          "$result": "gtt-create",
+          "pointer": "",
+          "fallback": "PARITY-NO-OWNED-ID"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": "gtt-list",
+      "method": "gttLists",
+      "args": [
+        {
+          "$input": "gtt_status"
+        },
+        {
+          "$input": "gtt_page"
+        },
+        {
+          "$input": "gtt_count"
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": "gtt-cancel",
+      "method": "gttCancelRule",
+      "args": [
+        {
+          "$merge": [
+            {
+              "$input": "gtt_cancel_request"
+            },
+            {
+              "id": {
+                "$result": "gtt-create",
+                "pointer": "",
+                "fallback": "PARITY-NO-OWNED-ID"
+              }
+            }
+          ]
+        }
+      ],
+      "exceptions": [
+        {
+          "path": "/sdk/result/data/id",
+          "kind": "generated_id",
+          "reason": "Independent rule IDs",
+          "pattern": ".+"
+        }
+      ],
+      "approve_mutation": false
+    },
+    {
+      "id": "edis-verify",
+      "method": "verifyDis",
+      "args": [
+        {
+          "$input": "edis_verify_request"
+        }
+      ],
+      "exceptions": [],
+      "approve_mutation": false
+    },
+    {
+      "id": "tpin",
+      "method": "generateTPIN",
+      "args": [
+        {
+          "$merge": [
+            {
+              "$input": "tpin_request"
+            },
+            {
+              "ReqId": {
+                "$result": "edis-verify",
+                "pointer": "/data/ReqId"
+              },
+              "dpId": {
+                "$result": "edis-verify",
+                "pointer": "/data/DPId"
+              },
+              "boid": {
+                "$result": "edis-verify",
+                "pointer": "/data/BOID"
+              },
+              "pan": {
+                "$auth": "pan"
+              }
+            }
+          ]
+        }
+      ],
+      "exceptions": [],
+      "approve_mutation": false
+    },
+    {
+      "id": "edis-status",
+      "method": "getTranStatus",
+      "args": [
+        {
+          "ReqId": {
+            "$result": "edis-verify",
+            "pointer": "/data/ReqId",
+            "fallback": "PARITY-NO-OWNED-ID"
+          }
+        }
+      ],
+      "exceptions": []
+    },
+    {
+      "id": "generate-token",
+      "method": "generateToken",
+      "args": [
+        {
+          "$session": "refresh_token"
+        }
+      ],
+      "exceptions": [
+        {
+          "path": "/sdk/result/data/jwtToken",
+          "kind": "secret",
+          "reason": "Independent session credentials",
+          "pattern": ".+"
+        },
+        {
+          "path": "/sdk/result/data/refreshToken",
+          "kind": "secret",
+          "reason": "Independent session credentials",
+          "pattern": ".+"
+        },
+        {
+          "path": "/sdk/result/data/feedToken",
+          "kind": "secret",
+          "reason": "Independent session credentials",
+          "pattern": ".+"
+        }
+      ]
+    },
+    {
+      "id": "renew-token",
+      "method": "renewAccessToken",
+      "args": [],
+      "exceptions": [
+        {
+          "path": "/sdk/result/clientcode",
+          "kind": "identity",
+          "reason": "Separate token/account identity"
+        },
+        {
+          "path": "/sdk/result/refreshToken",
+          "kind": "secret",
+          "reason": "Separate token/account identity"
+        },
+        {
+          "path": "/sdk/result/jwtToken",
+          "kind": "secret",
+          "reason": "Separate token/account identity"
+        }
+      ]
+    },
+    {
+      "id": "logout",
+      "method": "terminateSession",
+      "args": [
+        {
+          "$auth": "client_code"
+        }
+      ],
+      "exceptions": []
+    }
+  ]
+}

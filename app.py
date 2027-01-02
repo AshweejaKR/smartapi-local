@@ -144,36 +144,13 @@ CORE_HANDLERS = {
     "/rest/secure/angelbroking/portfolio/v1/getAllHolding": lambda request: holdings(request, True),
 }
 
-MARKET_PROXY_PATHS = {
-    "/rest/secure/angelbroking/order/v1/getLtpData",
-    "/rest/secure/angelbroking/market/v1/quote",
-    "/rest/secure/angelbroking/historical/v1/getCandleData",
-    "/rest/secure/angelbroking/historical/v1/getOIData",
-}
-ORDER_PROXY_PATHS = {
-    "/rest/secure/angelbroking/order/v1/placeOrder",
-    "/rest/secure/angelbroking/order/v1/modifyOrder",
-    "/rest/secure/angelbroking/order/v1/cancelOrder",
-    "/rest/secure/angelbroking/order/v1/getOrderBook",
-    "/rest/secure/angelbroking/order/v1/getTradeBook",
-    "/rest/secure/angelbroking/order/v1/getPosition",
-    "/rest/secure/angelbroking/portfolio/v1/getHolding",
-    "/rest/secure/angelbroking/portfolio/v1/getAllHolding",
-    "/rest/secure/angelbroking/order/v1/convertPosition",
-    "/rest/secure/angelbroking/order/v1/details/{order_id}",
-}
-ACCOUNT_PROXY_PATHS = {
-    "/rest/secure/angelbroking/user/v1/getRMS",
-    "/rest/secure/angelbroking/margin/v1/batch",
-}
+def proxy_source(path):
+    return angelone_proxy.ROUTES.get(path, (None, None))[1]
 
 
 def proxy_selected(path):
-    if path in MARKET_PROXY_PATHS:
-        return is_angel("market_data_source")
-    if path in ORDER_PROXY_PATHS:
-        return is_angel("order_data")
-    return path in ACCOUNT_PROXY_PATHS and is_angel("account_data")
+    source = proxy_source(path)
+    return source is not None and is_angel(source)
 
 
 def reply_response(reply):
@@ -198,7 +175,7 @@ async def angel_response(request, path, data, merge=None):
             reply = await asyncio.to_thread(merge, reply)
         return reply_response(reply)
     except angelone_proxy.AngelOneLoginError:
-        if path in MARKET_PROXY_PATHS and not is_angel("market_data_source"):
+        if proxy_source(path) == "market_data_source" and not is_angel("market_data_source"):
             return None
     except angelone_proxy.AngelOneSessionExpired:
         if real:
@@ -215,7 +192,7 @@ async def dispatch_rest(request: Request):
     path = request.scope["route"].path
     if proxy_selected(path):
         data, merge = await payload(request), None
-        if path in MARKET_PROXY_PATHS:  # local HIJACK controls win over the broker
+        if proxy_source(path) == "market_data_source":  # local HIJACK controls win over the broker
             data, merge = await asyncio.to_thread(hijacked_request, path, data)
         response = None if data is None else await angel_response(request, path, data, merge)
         if response is not None:
@@ -240,12 +217,13 @@ def startup_checks():
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI):
+async def lifespan(application: FastAPI):
     init_db()
     await asyncio.to_thread(startup_checks)
     if os.getenv("SMARTAPI_STARTUP_BANNER", "1").lower() not in {"0", "false", "no"}:
         server_addresses()
-    checker = asyncio.create_task(order_checker())
+    application.state.order_check_lock = asyncio.Lock()
+    checker = asyncio.create_task(order_checker(application.state.order_check_lock))
     try:
         yield
     finally:

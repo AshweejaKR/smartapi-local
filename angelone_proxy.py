@@ -27,22 +27,24 @@ ORDER_DETAILS_PATH = "/rest/secure/angelbroking/order/v1/details/"
 EXPIRED_CODES = {"AG8001", "AG8002", "AG8003"}
 LOGGER = logging.getLogger("smartapi.angelone")
 
+# Path -> (HTTP method, configured source). Keep SDK inventory independent.
 ROUTES = {
-    "/rest/secure/angelbroking/order/v1/getLtpData": "POST",
-    "/rest/secure/angelbroking/market/v1/quote": "POST",
-    "/rest/secure/angelbroking/historical/v1/getCandleData": "POST",
-    "/rest/secure/angelbroking/historical/v1/getOIData": "POST",
-    "/rest/secure/angelbroking/order/v1/placeOrder": "POST",
-    "/rest/secure/angelbroking/order/v1/modifyOrder": "POST",
-    "/rest/secure/angelbroking/order/v1/cancelOrder": "POST",
-    "/rest/secure/angelbroking/order/v1/getOrderBook": "GET",
-    "/rest/secure/angelbroking/order/v1/getTradeBook": "GET",
-    "/rest/secure/angelbroking/order/v1/getPosition": "GET",
-    "/rest/secure/angelbroking/portfolio/v1/getHolding": "GET",
-    "/rest/secure/angelbroking/portfolio/v1/getAllHolding": "GET",
-    "/rest/secure/angelbroking/order/v1/convertPosition": "POST",
-    "/rest/secure/angelbroking/user/v1/getRMS": "GET",
-    "/rest/secure/angelbroking/margin/v1/batch": "POST",
+    "/rest/secure/angelbroking/order/v1/getLtpData": ("POST", "market_data_source"),
+    "/rest/secure/angelbroking/market/v1/quote": ("POST", "market_data_source"),
+    "/rest/secure/angelbroking/historical/v1/getCandleData": ("POST", "market_data_source"),
+    "/rest/secure/angelbroking/historical/v1/getOIData": ("POST", "market_data_source"),
+    "/rest/secure/angelbroking/order/v1/placeOrder": ("POST", "order_data"),
+    "/rest/secure/angelbroking/order/v1/modifyOrder": ("POST", "order_data"),
+    "/rest/secure/angelbroking/order/v1/cancelOrder": ("POST", "order_data"),
+    "/rest/secure/angelbroking/order/v1/getOrderBook": ("GET", "order_data"),
+    "/rest/secure/angelbroking/order/v1/getTradeBook": ("GET", "order_data"),
+    "/rest/secure/angelbroking/order/v1/getPosition": ("GET", "order_data"),
+    "/rest/secure/angelbroking/portfolio/v1/getHolding": ("GET", "order_data"),
+    "/rest/secure/angelbroking/portfolio/v1/getAllHolding": ("GET", "order_data"),
+    "/rest/secure/angelbroking/order/v1/convertPosition": ("POST", "order_data"),
+    "/rest/secure/angelbroking/user/v1/getRMS": ("GET", "account_data"),
+    "/rest/secure/angelbroking/margin/v1/batch": ("POST", "account_data"),
+    ORDER_DETAILS_PATH + "{order_id}": ("GET", "order_data"),
 }
 
 
@@ -165,13 +167,14 @@ class BrokerSession:
         return True
 
     def forward(self, path, data=None, order_id=None):
-        if order_id is not None:
-            method, path, data = "GET", ORDER_DETAILS_PATH + str(order_id), None
-        else:
-            try:
-                method = ROUTES[path]
-            except KeyError:
-                raise AngelOneError("Unsupported Angel One proxy route") from None
+        try:
+            method, _ = ROUTES[path]
+        except KeyError:
+            raise AngelOneError("Unsupported Angel One proxy route") from None
+        if path == ORDER_DETAILS_PATH + "{order_id}":
+            if order_id is None:
+                raise AngelOneError("Missing order ID")
+            path, data = ORDER_DETAILS_PATH + str(order_id), None
         body = dict(data or {}) if method == "POST" else None
         reply = send(method, path, body, headers_for(self._api_key, self._jwt))
         if _expired(reply):
@@ -277,6 +280,11 @@ SESSIONS_LOCK = threading.Lock()
 def reset():
     """Forget every broker session; called at server startup."""
     PROXY.reset()
+    clear_sessions()
+
+
+def clear_sessions():
+    """Discard real-client sessions without touching the shared internal broker."""
     with SESSIONS_LOCK:
         SESSIONS.clear()
 

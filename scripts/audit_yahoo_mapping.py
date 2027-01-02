@@ -303,7 +303,7 @@ def angel_post(path, body, headers, timeout=15):
 def angel_login(env_path, post=angel_post):
     """Log in with the repo's credentials file; returns headers for quote calls."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from angelone_proxy import env_file, totp
+    from angelone_proxy import env_file, headers_for, totp
 
     values = env_file(Path(env_path))
     pick = lambda *names: next((values[name] for name in names if values.get(name)), "")
@@ -313,12 +313,7 @@ def angel_login(env_path, post=angel_post):
     secret = pick("ANGELONE_TOTP_SECRET", "TOTP_SECRET", "TOTP")
     if not all((api_key, client, password, secret)):
         raise TransientError("Angel One credentials file is incomplete")
-    headers = {
-        "Content-Type": "application/json", "Accept": "application/json",
-        "X-UserType": "USER", "X-SourceID": "WEB", "X-ClientLocalIP": "127.0.0.1",
-        "X-ClientPublicIP": "127.0.0.1", "X-MACAddress": "00:00:00:00:00:00",
-        "X-PrivateKey": api_key,
-    }
+    headers = headers_for(api_key)
     reply = post(ANGEL_LOGIN, {"clientcode": client, "password": password, "totp": totp(secret)}, headers)
     token = ((reply or {}).get("data") or {}).get("jwtToken")
     if not reply.get("status") or not token:
