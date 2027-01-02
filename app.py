@@ -112,11 +112,6 @@ def proxy_selected(path):
     return source is not None and is_angel(source)
 
 
-def reply_response(reply):
-    return Response(content=reply.content, status_code=reply.status_code,
-                    headers={"content-type": reply.content_type})
-
-
 async def angel_response(request, path, data, merge=None):
     """Forward to Angel One; None means serve locally (market fallback to Yahoo)."""
     session = active_session(request)
@@ -132,7 +127,8 @@ async def angel_response(request, path, data, merge=None):
         )
         if merge is not None:
             reply = await asyncio.to_thread(merge, reply)
-        return reply_response(reply)
+        return Response(content=reply.content, status_code=reply.status_code,
+                        headers={"content-type": reply.content_type})
     except angelone_proxy.AngelOneLoginError:
         if proxy_source(path) == "market_data_source" and not is_angel("market_data_source"):
             return None
