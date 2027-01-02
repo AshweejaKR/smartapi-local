@@ -44,10 +44,6 @@ def init_faults():
             CURRENT = None
 
 
-def normalize_mode(mode):
-    return MODE_ALIASES.get(str(mode or "").strip().lower())
-
-
 def slow_delay_seconds():
     try:
         return max(0.0, float(os.getenv("SMARTAPI_SLOW_DELAY_MS", "250")) / 1000)
@@ -92,7 +88,7 @@ def active_fault():
 
 def start_fault(mode, duration):
     global CURRENT
-    mode = normalize_mode(mode)
+    mode = MODE_ALIASES.get(str(mode or "").strip().lower())
     duration = float(duration)
     if mode is None or duration <= 0 or duration != duration:
         raise ValueError("invalid fault mode or duration")
