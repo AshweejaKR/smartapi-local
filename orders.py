@@ -183,6 +183,13 @@ def required_funds(conn, client_code, values, price):
     return round(total + margin, 2)
 
 
+def reserve_order(conn, client_code, values, price, exclude_order=None):
+    reserved = required_funds(conn, client_code, values, price)
+    if reserved > free_cash(conn, client_code, exclude_order):
+        raise ValueError("Insufficient funds")
+    return reserved
+
+
 def used_funds_for_positions(conn, client_code):
     used = 0.0
     for row in conn.execute(
@@ -233,16 +240,10 @@ async def place_order(request):
     with connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
         try:
-            reserved = required_funds(conn, auth["client_code"], values, price)
+            reserved = reserve_order(conn, auth["client_code"], values, price)
         except ValueError as exc:
             insert_order(conn, auth["client_code"], values, "REJECTED", 0, str(exc))
             return fail(str(exc), "AB1002")
-        if reserved > free_cash(conn, auth["client_code"]):
-            insert_order(
-                conn, auth["client_code"], values, "REJECTED", 0,
-                "Insufficient funds",
-            )
-            return fail("Insufficient funds", "AB1002")
         row = insert_order(conn, auth["client_code"], values, status, reserved)
     return success(row)
 
@@ -282,11 +283,9 @@ async def modify_order(request):
         if current is None or current["status"] not in OPEN:
             return fail("Only an open order can be modified", "AB1011")
         try:
-            reserved = required_funds(conn, auth["client_code"], values, price)
+            reserved = reserve_order(conn, auth["client_code"], values, price, order_id)
         except ValueError as exc:
             return fail(str(exc), "AB1002")
-        if reserved > free_cash(conn, auth["client_code"], order_id):
-            return fail("Insufficient funds", "AB1002")
         status = "PENDING" if values["order_type"] == "MARKET" else "OPEN"
         now = stamp()
         conn.execute(

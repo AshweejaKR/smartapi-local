@@ -7,13 +7,10 @@ from SmartApi import SmartConnect
 
 from charges import DEFAULTS
 from conftest import Ticker
+from offline_data import sbin_order
 
 
-ORDER = {
-    "variety": "NORMAL", "exchange": "NSE", "tradingsymbol": "SBIN-EQ",
-    "symboltoken": "3045", "transactiontype": "BUY", "ordertype": "MARKET",
-    "producttype": "DELIVERY", "duration": "DAY", "price": "0", "quantity": "2",
-}
+ORDER = sbin_order()
 
 
 def place(server, **changes):
@@ -242,6 +239,13 @@ def test_insufficient_cash_at_acceptance_and_fill(sdk_server):
     assert s.sdk.tradeBook()["data"] == []
     assert s.sdk.position()["data"] == []
     assert s.sdk.rmsLimit()["data"]["availablecash"] == 100
+    limit = place(s, ordertype="LIMIT", price="90", quantity=1)
+    before = s.sdk.orderBook()["data"]
+    denied = s.sdk.modifyOrder({"orderid": limit, "quantity": 2})
+    assert denied["errorcode"] == "AB1002" and denied["message"] == "Insufficient funds"
+    assert s.sdk.orderBook()["data"] == before
+    assert s.sdk.rmsLimit()["data"]["availablecash"] == 10
+    assert s.sdk.cancelOrder(limit, "NORMAL")["status"] is True
     set_charges(s, brokerage={"rate": 1})
     s.hijack(100)
     assert s.sdk.placeOrderFullResponse({**ORDER, "quantity": 1})["status"] is False

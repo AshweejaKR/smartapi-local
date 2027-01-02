@@ -1,6 +1,6 @@
 # SmartAPI Local — code reduction review
 
-**Status: approved small reductions implemented; broader reductions deferred.** R-1–R-8 and D-1 from the audit summary were approved along with the separate B-1–B-5 maintenance fixes. R-9 (centralized authentication) and legacy parity runner removal remain deferred. No live broker capture or trading was performed. Do not delete features or merge distinct contracts just to reduce LOC.
+**Status: approved small reductions implemented; latest LOC pass below. Broader legacy/auth reductions remain conditional.** R-1–R-8 and D-1 from the audit summary were approved along with the separate B-1–B-5 maintenance fixes. R-9 (centralized authentication) and legacy parity runner removal remain deferred. No live broker capture or trading was performed. Do not delete features or merge distinct contracts just to reduce LOC.
 
 ## Measured baseline
 
@@ -27,7 +27,7 @@ The reviewed main commit has 17 top-level Python modules. Core hotspots: market.
 
 1. Fix confirmed live-write gating/cleanup risk and false-PASS comparison before attempting any live parity. Legacy live safety and genuine capture gaps remain unresolved; do not run the legacy runner with real credentials.
 2. Capture schema and SDK behavior for every alias; verify actual broker contract, including errors and empty vs populated data. Keep production account credentials and raw capture outside Git.
-3. The narrower approved R-1–R-8 changes are implemented below. Require separate approval for broader CR-1/2 work, measure before/after nonblank LOC, and confirm no route, branch or behavior was removed.
+3. The narrower approved R-1–R-8 changes are implemented below. Broader CR-1/2 work was later reviewed; see the latest pass below. Require equivalent coverage before retiring the legacy runner, measure before/after nonblank LOC, and confirm no route, branch or behavior was removed.
 4. Remaining CR-3 through CR-12 work is optional, only if a measured improvement exists with passing tests. Reject complexity increases, unnecessary factories/wrappers and speculative abstractions. Keep files focused; breaking a large file into many smaller files without removing duplication is not code reduction.
 5. Run smoke, full offline, comparator/inventory and known regressions. Do not loosen XFAIL assertions; remove strict marker only after confirmed fix. Update README, routes and plan in same commit for any behavior change. No live orders or capture without separate approval.
 
@@ -47,7 +47,7 @@ The reviewed main commit has 17 top-level Python modules. Core hotspots: market.
 | B-4 | Stub SDK collection-time IP lookup only; no change to production SDK or test HTTP calls. |
 | B-5 | Recheck GTT authentication before insertion; return existing 403 envelope rather than dereferencing an expired session. |
 
-R-9 and removal of the legacy parity runner are not approved; the 8 strict XFAIL tests and 110/54 parity cases remain intact. No claim of actual broker parity. Phase 14 remains IN PROGRESS.
+At the time of this historical pass, R-9 and removal of the legacy parity runner were not approved; the 8 strict XFAIL tests and 110/54 parity cases remain intact. No claim of actual broker parity. Phase 14 remains IN PROGRESS.
 
 ### Verified offline results
 
@@ -67,3 +67,37 @@ Physical Python LOC (nonblank LOC in parentheses), compared with branch ce24ec0:
 | Total | 9,401 (8,008) | 9,526 (8,101) |
 
 Production + legacy + scripts shrank by 24 physical lines; new regression coverage increases overall Python LOC. The original estimates were proposals, not a quota. No test was removed or weakened to meet a line target.
+
+## 2027-01-02 approved LOC reduction pass
+
+Reviewed base main `da18ea7b4d6d6de3f249f489deecb505c056dd04`. User approved the LOC audit and a separate branch. The following changes preserve existing REST/SDK behavior; no dependencies, schemas, test cases or SDK routes were removed.
+
+| Audit ID | Result |
+|---|---|
+| L1 (CR-1) | Single neutral `route_inventory.SPECS` defines method/path, SDK keys and optional proxy source. Existing SDK/proxy mappings derive from it. Explicit local handler maps and independent inventory/policy tests retained to avoid cycles and self-referential tests. |
+| L2 (CR-7) | Shared stored-candle OHLCV serialization; existing range and IST normalization stay distinct from provider candles. |
+| L3 (CR-3) | Share reservation calculation and insufficient-cash validation for place/modify. Place still records a rejected order/event; modify leaves the existing order untouched. Both transactional checks and fill-specific rounding remain explicit. Added modify rejection/reservation assertions. |
+| L4 (CR-6) | Shared user-form rendering and visible SQL projection. Added invalid-edit action/status assertions. |
+| L8 / L9 (CR-10) | Shared isolated TestClient/limiter setup and fresh test-only order payload builder. Per-test settings, numeric/string inputs, independent assertions and process-restart/HTTP coverage retained. |
+| L5 / L6 / L7 | Not applied: GTT expiry handling, distinct RMS rounding, and audit/master parser differences make a broader consolidation non-equivalent or not net-positive. |
+| L10 / L11 | Legacy parity runner and centralized authorization retained. Approval of reduction does not prove equivalent coverage: unique legacy scenarios/cleanup and real broker evidence remain unresolved; moving auth guards changes expiry/middleware behavior. Do not run the legacy runner with real credentials. |
+| L12 | Existing template macros retained; documentation corrected. No minification or data removal. |
+
+### Measured LOC (physical / nonblank)
+
+| Scope | Before | After | Net physical saved |
+|---|---:|---:|---:|
+| Runtime | 4,290 / 3,627 | 4,266 / 3,600 | 24 |
+| Legacy runner | 485 / 429 | 485 / 429 | 0 |
+| Scripts | 656 / 578 | 656 / 578 | 0 |
+| Tests | 4,096 / 3,467 | 4,095 / 3,462 | 1 |
+| **Total** | **9,527 / 8,101** | **9,502 / 8,069** | **25** |
+
+Nonblank reduction: 32. Counts include all tracked Python files and new helpers. Extra regression assertions were added instead of removing test coverage to meet a LOC estimate.
+
+### Verified offline results
+
+- Full baseline and refactored suites: 259 passed, 1 skipped (optional live Yahoo), 8 strict XFAIL; same 268 collected node IDs.
+- Smoke: 67 passed. Parity unit/inventory: 21 passed. Known regressions with `--runxfail`: 8 expected failures, 1 pass.
+- Direct SDK validation-only plan: 54 cases / 38 methods. Offline empty REAL/LOCAL comparison: 110 BLOCKED (expected exit 1). No actual broker parity claim.
+- Python 3.12 with available SDK 1.5.5 and local test dependencies. Package installation was unavailable for yfinance; a temporary offline-only import stand-in rejected all real Yahoo calls, while repository test-specific providers/fakes exercised the actual application, official SDK HTTP transport and isolated SQLite. Loopback HTTP did not use the environment SOCKS proxy. No test stand-in or environment files were committed; no live broker/Yahoo calls made.

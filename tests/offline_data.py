@@ -47,3 +47,10 @@ def write_catalog(path, rows=None):
 
 def no_network(method, path, body=None, headers=None):
     raise angelone_proxy.AngelOneError("Angel One network disabled in tests")
+
+
+def sbin_order(**changes):
+    """Fresh test input with explicit per-case overrides (not a response oracle)."""
+    return {"variety": "NORMAL", "exchange": "NSE", "tradingsymbol": "SBIN-EQ",
+            "symboltoken": "3045", "transactiontype": "BUY", "ordertype": "MARKET",
+            "producttype": "DELIVERY", "duration": "DAY", "price": "0", "quantity": "2", **changes}

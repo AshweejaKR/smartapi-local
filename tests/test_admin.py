@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 from SmartApi import SmartConnect
 
 import app as app_module
+from conftest import local_client
 
 
 LOGIN_PATH = "/rest/auth/angelbroking/user/v1/loginByPassword"
@@ -22,12 +23,9 @@ USER = {
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    monkeypatch.setattr(app_module, "DB_PATH", tmp_path / "smartapi.db")
-    with TestClient(app_module.app) as test_client:
-        # Authentication checks are independent of limiter behavior.
-        with sqlite3.connect(app_module.DB_PATH) as conn:
-            conn.execute("UPDATE rate_limit_config SET enabled=0")
-        yield test_client
+    # Authentication checks are independent of limiter behavior.
+    with local_client(monkeypatch, tmp_path / "smartapi.db", disable_limits=True) as client:
+        yield client
 
 
 def login(client, user=USER):
@@ -96,6 +94,10 @@ def test_validation_and_password_hash_are_not_exposed(client):
     assert "exactly 6 digits" in response.text
 
     add_user(client)
+    invalid_edit = client.post(f"/admin/users/{USER['client_code']}/edit", data=invalid)
+    assert invalid_edit.status_code == 400
+    assert f'action="/admin/users/{USER["client_code"]}/edit"' in invalid_edit.text
+    assert "Client code must be" in invalid_edit.text
     listing = client.get("/admin/users").text
     edit_form = client.get(f"/admin/users/{USER['client_code']}/edit").text
     digest = hashlib.sha256(USER["password"].encode()).hexdigest()

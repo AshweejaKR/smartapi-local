@@ -10,6 +10,7 @@ import time
 
 import httpx
 from SmartApi import SmartConnect
+from offline_data import sbin_order
 
 
 @contextmanager
@@ -68,9 +69,7 @@ def test_actual_process_restart_preserves_trading_and_configuration(tmp_path, mo
         sdk = SmartConnect(api_key="DUMMY_API_KEY", root=root)
         assert sdk.generateSession("DUMMY001", "password", "123456")["status"]
         assert hijack(root, sdk.access_token, ltp=100, volume=500) == 200
-        params = {"variety": "NORMAL", "exchange": "NSE", "tradingsymbol": "SBIN-EQ", "symboltoken": "3045",
-                  "transactiontype": "BUY", "ordertype": "MARKET", "producttype": "DELIVERY",
-                  "duration": "DAY", "price": 0, "quantity": 2}
+        params = sbin_order(price=0, quantity=2)
         filled = sdk.placeOrder(params)
         deadline = time.monotonic() + 5
         while time.monotonic() < deadline:

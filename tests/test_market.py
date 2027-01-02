@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 import app as app_module
-from conftest import auth_headers
+from conftest import auth_headers, local_client
 import market
 
 
@@ -37,10 +37,9 @@ class FakeProvider:
 @pytest.fixture
 def market_client(tmp_path, monkeypatch):
     fake = FakeProvider()
-    monkeypatch.setattr(app_module, "DB_PATH", tmp_path / "market.db")
     monkeypatch.setattr(market, "PROVIDER", fake)
     market.CACHE.clear()
-    with TestClient(app_module.app) as client:
+    with local_client(monkeypatch, tmp_path / "market.db") as client:
         yield client, fake, auth_headers(client)
 
 

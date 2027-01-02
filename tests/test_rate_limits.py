@@ -1,8 +1,6 @@
-from fastapi.testclient import TestClient
 import pytest
 
-import app as app_module
-from conftest import auth_headers
+from conftest import auth_headers, local_client
 
 
 RMS_PATH = "/rest/secure/angelbroking/user/v1/getRMS"
@@ -12,9 +10,8 @@ MODIFY_PATH = "/rest/secure/angelbroking/order/v1/modifyOrder"
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    monkeypatch.setattr(app_module, "DB_PATH", tmp_path / "rate-limits.db")
-    with TestClient(app_module.app) as test_client:
-        yield test_client
+    with local_client(monkeypatch, tmp_path / "rate-limits.db") as client:
+        yield client
 
 
 def save_limit(client, scope, target, second=0, minute=0, hour=0, enabled="on"):

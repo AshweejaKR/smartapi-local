@@ -12,14 +12,11 @@ import orders
 import extra_routes
 import portfolio
 import smartapi_parity as parity
+from offline_data import sbin_order
 
 
 def test_order_field_validation():
-    base = {
-        "variety": "NORMAL", "exchange": "NSE", "tradingsymbol": "SBIN-EQ",
-        "symboltoken": "3045", "transactiontype": "BUY", "ordertype": "LIMIT",
-        "producttype": "DELIVERY", "duration": "DAY", "price": "100", "quantity": "1",
-    }
+    base = sbin_order(ordertype="LIMIT", price="100", quantity="1")
     for field in ("variety", "producttype", "duration"):
         with pytest.raises(ValueError):
             orders.parse_order({**base, field: "INVALID"})

@@ -116,4 +116,4 @@ See [offline parity tests](tests/parity/README.md) for the 110-scenario starter 
 
 Direct SDK-to-SDK testing is also available through [sdk_runner.py](tests/parity/README.md#direct-sdk-to-sdk-runner-54-cases--all-38-methods): 54 configurable cases cover all 38 methods, compare returned pattern and exact content separately, and support market/off-market/available-cash scenarios without clock gating. Live mutation requires explicit opt-in and isolated LOCAL confirmation; SDK 1.5.5 individual-order-details remains blocked.
 
-See [CODE_REDUCTION_PLAN.md](CODE_REDUCTION_PLAN.md) for proposed simplification work, not yet implemented.
+See [CODE_REDUCTION_PLAN.md](CODE_REDUCTION_PLAN.md) for implemented simplifications, measured LOC and deferred work.

@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta
 import sqlite3
 
-from fastapi.testclient import TestClient
+from conftest import local_client
 import pytest
 
 import admin
@@ -22,15 +22,12 @@ RMS = "/rest/secure/angelbroking/user/v1/getRMS"
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    monkeypatch.setattr(app_module, "DB_PATH", tmp_path / "admin-monitor.db")
     monkeypatch.setenv("SMARTAPI_MARKET_FILL_DELAY_MS", "3600000")
     # Keep the background checker deterministic; monitoring itself must not fetch.
     monkeypatch.setattr(market.PROVIDER, "quote", lambda symbol: {
         "ltp": 100, "open": 100, "high": 100, "low": 100, "close": 100, "volume": 1,
     })
-    with TestClient(app_module.app) as client:
-        with admin.connect() as conn:
-            conn.execute("UPDATE rate_limit_config SET enabled=0")
+    with local_client(monkeypatch, tmp_path / "admin-monitor.db", disable_limits=True) as client:
         yield client
 
 

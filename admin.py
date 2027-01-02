@@ -29,6 +29,7 @@ router = APIRouter(prefix="/admin")
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 CLIENT_CODE_RE = re.compile(r"[A-Za-z0-9_-]{3,32}")
 MOBILE_RE = re.compile(r"\+?[0-9]{7,15}")
+USER_COLUMNS = "client_code, api_key, totp, name, email, mobile, enabled"
 
 
 def init_admin():
@@ -259,17 +260,21 @@ async def save_charges(request: Request):
 async def users(request: Request):
     with connect() as conn:
         rows = conn.execute(
-            "SELECT client_code, api_key, totp, name, email, mobile, enabled "
-            "FROM users ORDER BY client_code"
+            f"SELECT {USER_COLUMNS} FROM users ORDER BY client_code"
         ).fetchall()
     return templates.TemplateResponse(request, "users.html", {"users": rows})
 
 
+def render_user_form(request, user, editing=False, errors=None, **context):
+    return templates.TemplateResponse(
+        request, "user_form.html", {"user": user, "editing": editing, "errors": errors or [], **context},
+        status_code=400 if errors else 200,
+    )
+
+
 @router.get("/users/add")
 async def add_user_form(request: Request):
-    return templates.TemplateResponse(
-        request, "user_form.html", {"user": {}, "editing": False, "errors": []}
-    )
+    return render_user_form(request, {})
 
 
 @router.post("/users/add")
@@ -295,10 +300,7 @@ async def add_user(request: Request):
         except sqlite3.IntegrityError:
             errors.append("That client code already exists.")
     if errors:
-        return templates.TemplateResponse(
-            request, "user_form.html",
-            {"user": data, "editing": False, "errors": errors}, status_code=400,
-        )
+        return render_user_form(request, data, errors=errors)
     return redirect("/admin/users", "User added.")
 
 
@@ -306,14 +308,11 @@ async def add_user(request: Request):
 async def edit_user_form(request: Request, client_code: str):
     with connect() as conn:
         user = conn.execute(
-            "SELECT client_code, api_key, totp, name, email, mobile, enabled "
-            "FROM users WHERE client_code = ?", (client_code,),
+            f"SELECT {USER_COLUMNS} FROM users WHERE client_code = ?", (client_code,),
         ).fetchone()
     if user is None:
         return redirect("/admin/users", "User not found.")
-    return templates.TemplateResponse(
-        request, "user_form.html", {"user": user, "editing": True, "errors": []}
-    )
+    return render_user_form(request, user, editing=True)
 
 
 @router.post("/users/{old_client_code}/edit")
@@ -350,11 +349,7 @@ async def edit_user(request: Request, old_client_code: str):
         else:
             invalidate_sessions(new_code)
     if errors:
-        return templates.TemplateResponse(
-            request, "user_form.html",
-            {"user": data, "editing": True, "errors": errors,
-             "old_client_code": old_client_code}, status_code=400,
-        )
+        return render_user_form(request, data, editing=True, errors=errors, old_client_code=old_client_code)
     return redirect("/admin/users", "User updated; existing sessions were revoked.")
 
 

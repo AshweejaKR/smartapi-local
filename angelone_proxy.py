@@ -16,6 +16,7 @@ import time
 import requests
 
 from common import connect, record_audit
+from route_inventory import PROXY_ROUTES as ROUTES
 import server_config
 
 
@@ -26,26 +27,6 @@ LOGOUT_PATH = "/rest/secure/angelbroking/user/v1/logout"
 ORDER_DETAILS_PATH = "/rest/secure/angelbroking/order/v1/details/"
 EXPIRED_CODES = {"AG8001", "AG8002", "AG8003"}
 LOGGER = logging.getLogger("smartapi.angelone")
-
-# Path -> (HTTP method, configured source). Keep SDK inventory independent.
-ROUTES = {
-    "/rest/secure/angelbroking/order/v1/getLtpData": ("POST", "market_data_source"),
-    "/rest/secure/angelbroking/market/v1/quote": ("POST", "market_data_source"),
-    "/rest/secure/angelbroking/historical/v1/getCandleData": ("POST", "market_data_source"),
-    "/rest/secure/angelbroking/historical/v1/getOIData": ("POST", "market_data_source"),
-    "/rest/secure/angelbroking/order/v1/placeOrder": ("POST", "order_data"),
-    "/rest/secure/angelbroking/order/v1/modifyOrder": ("POST", "order_data"),
-    "/rest/secure/angelbroking/order/v1/cancelOrder": ("POST", "order_data"),
-    "/rest/secure/angelbroking/order/v1/getOrderBook": ("GET", "order_data"),
-    "/rest/secure/angelbroking/order/v1/getTradeBook": ("GET", "order_data"),
-    "/rest/secure/angelbroking/order/v1/getPosition": ("GET", "order_data"),
-    "/rest/secure/angelbroking/portfolio/v1/getHolding": ("GET", "order_data"),
-    "/rest/secure/angelbroking/portfolio/v1/getAllHolding": ("GET", "order_data"),
-    "/rest/secure/angelbroking/order/v1/convertPosition": ("POST", "order_data"),
-    "/rest/secure/angelbroking/user/v1/getRMS": ("GET", "account_data"),
-    "/rest/secure/angelbroking/margin/v1/batch": ("POST", "account_data"),
-    ORDER_DETAILS_PATH + "{order_id}": ("GET", "order_data"),
-}
 
 
 class AngelOneError(RuntimeError):

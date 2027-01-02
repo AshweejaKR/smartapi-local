@@ -11,6 +11,7 @@ import pytest
 from SmartApi import SmartConnect
 
 from app import SDK_ROUTES, app
+from offline_data import sbin_order
 
 
 # Keep aliases separate: both SDK token helpers and both order helpers are run.
@@ -54,11 +55,7 @@ SDK_METHODS = {
     "api.nseIntraday": ("GET", "nseIntraday"),
     "api.bseIntraday": ("GET", "bseIntraday"),
 }
-ORDER = {
-    "variety": "NORMAL", "tradingsymbol": "SBIN-EQ", "symboltoken": "3045",
-    "exchange": "NSE", "transactiontype": "BUY", "ordertype": "LIMIT",
-    "producttype": "INTRADAY", "duration": "DAY", "price": "1", "quantity": "1",
-}
+ORDER = sbin_order(ordertype="LIMIT", producttype="INTRADAY", price="1", quantity="1")
 GTT = {
     "tradingsymbol": "SBIN-EQ", "symboltoken": "3045", "exchange": "NSE",
     "producttype": "MARGIN", "transactiontype": "BUY", "price": 95,

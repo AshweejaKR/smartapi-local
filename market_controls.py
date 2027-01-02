@@ -14,7 +14,7 @@ from auth import active_session, payload
 from common import connect, fail, failed, ok, record_audit
 import instrument_master
 from market import (
-    IST, _hijack_quote, candle_timestamp, delete_candle, delete_candles, hijack_for,
+    _hijack_quote, candle_row, candle_timestamp, delete_candle, delete_candles, hijack_for,
     mapping_for, override_candles, save_candle, save_override, clear_override,
 )
 from server_config import effective_source, source
@@ -90,11 +90,6 @@ def instrument(data):
         raise ControlError("Failed to get symbol details", "AB1018")
     symbol = (known or {}).get("symbol") or (mapped["tradingsymbol"] if mapped else "")
     return exchange, token, symbol
-
-
-def candle_row(row):
-    stamp = datetime.fromisoformat(row["timestamp"]).replace(tzinfo=IST).isoformat()
-    return [stamp, row["open"], row["high"], row["low"], row["close"], row["volume"]]
 
 
 def state(exchange, token, symbol):
@@ -225,7 +220,7 @@ async def put_candle(request: Request):
         save_candle(exchange, token, stamp.isoformat(), values)
         audit(request, "market.candle_saved", f"{exchange}:{token} {stamp.isoformat()}")
         return {**state(exchange, token, symbol),
-                "candle": candle_row({"timestamp": stamp.isoformat(), **values})}
+                "candle": candle_row(values, stamp)}
     return await control(request, change)
 
 

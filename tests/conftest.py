@@ -1,9 +1,11 @@
 ﻿"""Real HTTP fixtures; SDK REST calls use the unmodified SDK and real HTTP."""
+from contextlib import contextmanager
 import socket
 import sqlite3
 import threading
 import time
 
+from fastapi.testclient import TestClient
 import httpx
 import pandas as pd
 import pytest
@@ -36,6 +38,16 @@ DUMMY_LOGIN = {"clientcode": "DUMMY001", "password": "password", "totp": "123456
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "smoke: fast offline checks run with `pytest -m smoke`")
+
+
+@contextmanager
+def local_client(monkeypatch, db, *, disable_limits=False, raise_server_exceptions=True):
+    monkeypatch.setattr(app_module, "DB_PATH", db)
+    with TestClient(app_module.app, raise_server_exceptions=raise_server_exceptions) as client:
+        if disable_limits:
+            with sqlite3.connect(db) as conn:
+                conn.execute("UPDATE rate_limit_config SET enabled=0")
+        yield client
 
 
 def sign_in(client):

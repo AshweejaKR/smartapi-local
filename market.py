@@ -385,6 +385,11 @@ def delete_candles(exchange, symboltoken):
         ).rowcount
 
 
+def candle_row(row, stamp):
+    stamp = stamp.replace(tzinfo=IST) if stamp.tzinfo is None else stamp.astimezone(IST)
+    return [stamp.isoformat(), row["open"], row["high"], row["low"], row["close"], row["volume"]]
+
+
 def override_candles(exchange, symboltoken, start, end):
     with connect() as conn:
         rows = conn.execute(
@@ -399,11 +404,7 @@ def override_candles(exchange, symboltoken, start, end):
     for row in rows:
         stamp = datetime.fromisoformat(row["timestamp"])
         if start <= stamp.replace(tzinfo=None) <= end:
-            result.append([
-                (stamp.replace(tzinfo=IST) if stamp.tzinfo is None else stamp.astimezone(IST)).isoformat(),
-                row["open"], row["high"], row["low"],
-                row["close"], row["volume"],
-            ])
+            result.append(candle_row(row, stamp))
     return result
 
 

@@ -3,25 +3,21 @@ Only local or fake data. Never invoke smartapi_parity.run().
 """
 import json
 from datetime import datetime
-from fastapi.testclient import TestClient
 import pytest
-import app as app_module
 import smartapi_parity as parity
 import market
 import fault
 from common import connect
-from conftest import auth_headers
+from conftest import auth_headers, local_client
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     config = tmp_path / "regression.yaml"
     config.write_text("market_data_source: null\norder_data: null\naccount_data: null\nclient_auth: dummy\nadmin_pin_enabled: false\n")
     monkeypatch.setenv("SMARTAPI_CONFIG_FILE", str(config))
-    monkeypatch.setattr(app_module, "DB_PATH", tmp_path / "regression.db")
     monkeypatch.setenv("SMARTAPI_MARKET_FILL_DELAY_MS", "3600000")
-    with TestClient(app_module.app, raise_server_exceptions=False) as c:
+    with local_client(monkeypatch, tmp_path / "regression.db", disable_limits=True, raise_server_exceptions=False) as c:
         with connect() as conn:
-            conn.execute("UPDATE rate_limit_config SET enabled=0")
             conn.execute("UPDATE accounts SET available_balance=100000")
         yield c
 

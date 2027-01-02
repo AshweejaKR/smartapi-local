@@ -3,12 +3,11 @@ import json
 import sqlite3
 import time
 
-from fastapi.testclient import TestClient
 import pytest
 
 import app as app_module
 import auth
-from conftest import DUMMY_LOGIN as CREDENTIALS, LOGIN_PATH as LOGIN, sign_in
+from conftest import DUMMY_LOGIN as CREDENTIALS, LOGIN_PATH as LOGIN, local_client, sign_in
 from fault import clear_fault, start_fault
 from rate_limit import save_limit
 
@@ -19,10 +18,7 @@ REFRESH = "/rest/auth/angelbroking/jwt/v1/generateTokens"
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    monkeypatch.setattr(app_module, "DB_PATH", tmp_path / "audit.db")
-    with TestClient(app_module.app, raise_server_exceptions=False) as client:
-        with sqlite3.connect(app_module.DB_PATH) as conn:
-            conn.execute("UPDATE rate_limit_config SET enabled=0")
+    with local_client(monkeypatch, tmp_path / "audit.db", disable_limits=True, raise_server_exceptions=False) as client:
         yield client
 
 

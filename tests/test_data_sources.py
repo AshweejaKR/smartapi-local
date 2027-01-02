@@ -5,13 +5,13 @@ import logging
 import sqlite3
 import time
 
-from fastapi.testclient import TestClient
 import pytest
 import yaml
 
 import angelone_proxy
 import app as app_module
-from conftest import DUMMY_LOGIN, LOGIN_PATH, auth_headers
+from conftest import DUMMY_LOGIN, LOGIN_PATH, auth_headers, local_client
+from offline_data import sbin_order
 import market
 import server_config
 
@@ -103,9 +103,7 @@ def server(tmp_path, monkeypatch):
     def start(broker, **config):
         monkeypatch.setenv("SMARTAPI_CONFIG_FILE", str(write_config(tmp_path, **config)))
         monkeypatch.setattr(angelone_proxy, "send", broker)
-        with TestClient(app_module.app) as client:
-            with sqlite3.connect(tmp_path / "sources.db") as conn:
-                conn.execute("UPDATE rate_limit_config SET enabled=0")
+        with local_client(monkeypatch, tmp_path / "sources.db", disable_limits=True) as client:
             yield client
 
     yield start
@@ -147,8 +145,7 @@ def test_config_b_dummy_keeps_orders_local_with_broker_prices(server, tmp_path):
     with server(broker, order=None) as client:
         headers = auth_headers(client)
         client.post("/admin/account/DUMMY001/funds", data={"action": "add", "amount": "10000"})
-        order = {**SBIN, "variety": "NORMAL", "transactiontype": "BUY", "ordertype": "MARKET",
-                 "producttype": "DELIVERY", "duration": "DAY", "price": "0", "quantity": "2"}
+        order = sbin_order()
         placed = client.post(PLACE, headers=headers, json=order).json()
         assert placed["status"], placed
         deadline = time.monotonic() + 5
@@ -212,8 +209,7 @@ def test_real_mode_validates_with_angel_one_and_uses_that_session(server, tmp_pa
         assert client.get(RMS, headers=headers).json()["data"] == {"remote": RMS}
 
         client.post(f"/admin/account/{REAL['client']}/funds", data={"action": "add", "amount": "1000"})
-        order = {**SBIN, "variety": "NORMAL", "transactiontype": "BUY", "ordertype": "LIMIT",
-                 "producttype": "DELIVERY", "duration": "DAY", "price": "1", "quantity": "1"}
+        order = sbin_order(ordertype="LIMIT", price="1", quantity="1")
         assert client.post(PLACE, headers=headers, json=order).json()["status"] is True
         assert not broker.paths(PLACE)  # order_data: null keeps orders local
 
