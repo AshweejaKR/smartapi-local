@@ -127,10 +127,6 @@ async def individual_order_details(request):
     return fail("Order not found", "AB1013", 404) if row is None else ok(order_view(row))
 
 
-def _gtt_error(request):
-    return failed("Invalid or expired token", 403) if not active_session(request) else None
-
-
 def next_gtt_id(conn):
     value = conn.execute(
         "SELECT COALESCE(MAX(CAST(id AS INTEGER)), 0) FROM gtt_rules"
@@ -139,8 +135,8 @@ def next_gtt_id(conn):
 
 
 async def gtt_create(request):
-    if (bad := _gtt_error(request)):
-        return bad
+    if active_session(request) is None:
+        return failed("Invalid or expired token", 403)
     data = await payload(request)
     required = ("tradingsymbol", "symboltoken", "exchange", "transactiontype",
                 "producttype", "price", "qty", "triggerprice")
@@ -161,8 +157,8 @@ async def gtt_create(request):
 
 
 async def gtt_modify(request):
-    if (bad := _gtt_error(request)):
-        return bad
+    if active_session(request) is None:
+        return failed("Invalid or expired token", 403)
     data = await payload(request)
     rule_id = str(data.get("id", ""))
     auth = active_session(request)
@@ -179,8 +175,8 @@ async def gtt_modify(request):
 
 
 async def gtt_cancel(request):
-    if (bad := _gtt_error(request)):
-        return bad
+    if active_session(request) is None:
+        return failed("Invalid or expired token", 403)
     data = await payload(request)
     rule_id, auth = str(data.get("id", "")), active_session(request)
     if auth is None:
@@ -194,8 +190,8 @@ async def gtt_cancel(request):
 
 
 async def gtt_details(request):
-    if (bad := _gtt_error(request)):
-        return bad
+    if active_session(request) is None:
+        return failed("Invalid or expired token", 403)
     data, auth = await payload(request), active_session(request)
     if auth is None:
         return failed("Invalid or expired token", 403)
@@ -205,8 +201,8 @@ async def gtt_details(request):
 
 
 async def gtt_list(request):
-    if (bad := _gtt_error(request)):
-        return bad
+    if active_session(request) is None:
+        return failed("Invalid or expired token", 403)
     data, auth = await payload(request), active_session(request)
     if auth is None:
         return failed("Invalid or expired token", 403)
