@@ -185,7 +185,7 @@ def required_funds(conn, client_code, values, price):
 
 def reserve_order(conn, client_code, values, price, exclude_order=None):
     reserved = required_funds(conn, client_code, values, price)
-    if reserved > free_cash(conn, client_code, exclude_order):
+    if reserved > round(free_cash(conn, client_code, exclude_order), 2):
         raise ValueError("Insufficient funds")
     return reserved
 

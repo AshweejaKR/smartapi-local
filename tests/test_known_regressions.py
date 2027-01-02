@@ -138,3 +138,69 @@ def test_gtt_session_lost_during_payload_returns_auth_error_without_mutation(
                           "errorcode": "AG8001", "data": None}
     with connect() as conn:
         assert [tuple(row) for row in conn.execute("SELECT * FROM gtt_rules")] == before
+
+
+@pytest.fixture
+def cash_headers(client):
+    with connect() as conn:
+        conn.execute("UPDATE accounts SET available_balance=1000.30, used_funds=200.10 WHERE client_code='DUMMY001'")
+        conn.execute("UPDATE charge_config SET enabled=1, rate=0.01 WHERE name='brokerage'")
+    return auth_headers(client)
+
+
+def test_place_exact_remaining_cash_with_charges(client, cash_headers):
+    from offline_data import sbin_order
+
+    path = "/rest/secure/angelbroking/order/v1/placeOrder"
+    order = sbin_order(ordertype="LIMIT", quantity="1")
+    denied = client.post(path, headers=cash_headers, json={**order, "price": "800.20"})
+    assert denied.status_code == 400
+    assert denied.json()["errorcode"] == "AB1002"
+    with connect() as conn:
+        rejected = conn.execute("SELECT order_id, status, reserved_funds FROM orders").fetchone()
+        assert tuple(rejected)[1:] == ("REJECTED", 0)
+        events = conn.execute("SELECT status FROM order_events WHERE order_id=?", (rejected["order_id"],))
+        assert [row[0] for row in events] == ["REJECTED"]
+    allowed = client.post(path, headers=cash_headers, json={**order, "price": "800.19"})
+    assert allowed.status_code == 200 and allowed.json()["status"], allowed.text
+    with connect() as conn:
+        rows = [tuple(row) for row in conn.execute("SELECT status, reserved_funds FROM orders")]
+        assert sorted(rows) == [("OPEN", 800.20), ("REJECTED", 0)]
+        assert tuple(conn.execute("SELECT available_balance, used_funds FROM accounts").fetchone()) == (1000.30, 200.10)
+        assert conn.execute("SELECT COUNT(*) FROM trades").fetchone()[0] == 0
+
+
+def test_modify_exact_cash_excludes_own_reservation_and_retains_other_orders(client, cash_headers):
+    from offline_data import sbin_order
+
+    prefix = "/rest/secure/angelbroking/order/v1/"
+    ids = []
+    for price in ("100.00", "99.98", "50.00"):
+        res = client.post(prefix + "placeOrder", headers=cash_headers,
+                          json=sbin_order(ordertype="LIMIT", quantity="1", price=price))
+        assert res.status_code == 200 and res.json()["status"], res.text
+        ids.append(res.json()["data"])
+    order_id = ids[-1]["orderid"]
+
+    def ledger():
+        with connect() as conn:
+            return {table: [tuple(row) for row in conn.execute(f"SELECT * FROM {table} ORDER BY rowid")]
+                    for table in ("accounts", "orders", "order_events", "trades", "positions", "holdings")}
+
+    before = ledger()
+    denied = client.post(prefix + "modifyOrder", headers=cash_headers,
+                         json={"orderid": order_id, "price": "600.20"})
+    assert denied.status_code == 400
+    assert denied.json()["errorcode"] == "AB1002" and denied.json()["message"] == "Insufficient funds"
+    assert ledger() == before
+    allowed = client.post(prefix + "modifyOrder", headers=cash_headers,
+                          json={"orderid": order_id, "price": "600.19"})
+    assert allowed.status_code == 200 and allowed.json()["data"] == ids[-1], allowed.text
+    after = ledger()
+    for table in ("accounts", "trades", "positions", "holdings"):
+        assert after[table] == before[table]
+    with connect() as conn:
+        reserves = dict(conn.execute("SELECT order_id, reserved_funds FROM orders"))
+        assert reserves == {ids[0]["orderid"]: 100.01, ids[1]["orderid"]: 99.99, order_id: 600.20}
+        events = conn.execute("SELECT status, text FROM order_events WHERE order_id=? ORDER BY id", (order_id,))
+        assert list(map(tuple, events))[-1] == ("OPEN", "Order modified")
