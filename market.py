@@ -583,12 +583,8 @@ def market_error(exc):
     return fail(str(exc), exc.errorcode, exc.status_code)
 
 
-def secured(request):
-    return active_session(request) is not None
-
-
 async def ltp_data(request: Request):
-    if not secured(request):
+    if active_session(request) is None:
         return failed("Invalid or expired token", 403)
     data = await payload(request)
     if not all(data.get(key) for key in ("exchange", "tradingsymbol", "symboltoken")):
@@ -631,7 +627,7 @@ def quote_view(quote, mode):
 
 
 async def market_data(request: Request):
-    if not secured(request):
+    if active_session(request) is None:
         return failed("Invalid or expired token", 403)
     data = await payload(request)
     mode = str(data.get("mode", "")).upper()
@@ -658,7 +654,7 @@ async def market_data(request: Request):
 
 
 async def candle_data(request: Request):
-    if not secured(request):
+    if active_session(request) is None:
         return failed("Invalid or expired token", 403)
     data = await payload(request)
     interval = str(data.get("interval", "")).upper()
