@@ -300,10 +300,7 @@ async def modify_order(request):
             ),
         )
         add_event(conn, order_id, status, "Order modified")
-        row = conn.execute(
-            "SELECT * FROM orders WHERE order_id=?", (order_id,)
-        ).fetchone()
-    return success(row)
+    return success(current)
 
 
 async def cancel_order(request):
