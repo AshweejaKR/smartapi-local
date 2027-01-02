@@ -9,13 +9,14 @@ from strict_contract import compare, main
 BASE = Path(__file__).parent
 
 
+def by_sdk_key(rows):
+    return {key.strip(): (method, path)
+            for method, path, keys in rows for key in keys.split(",")}
+
+
 def test_matrix_covers_all_sdk_route_keys_and_methods():
     matrix = json.loads((BASE / "matrix.json").read_text())
-    expected = {
-        key.strip(): (method, path)
-        for method, path, names in SDK_ROUTES
-        for key in names.split(",")
-    }
+    expected = by_sdk_key(SDK_ROUTES)
     assert len(expected) == 38
     assert len({(method, path) for method, path in expected.values()}) == 36
     assert len({case["id"] for case in matrix}) == len(matrix)
@@ -59,15 +60,7 @@ def test_http_status_and_sdk_result_are_both_checked():
 def test_route_document_matches_runtime_inventory():
     text = (BASE.parents[1] / "ROUTES.md").read_text(encoding="utf-8")
     rows = re.findall(r"^\| (GET|POST) \| `(/(?:rest|gtt-service/rest)/[^`]+)` \| ([^|]+) \|$", text, re.MULTILINE)
-    documented = {
-        key.strip(): (method, path)
-        for method, path, keys in rows
-        for key in keys.split(",")
-    }
-    expected = {
-        key.strip(): (method, path)
-        for method, path, keys in SDK_ROUTES
-        for key in keys.split(",")
-    }
+    documented = by_sdk_key(rows)
+    expected = by_sdk_key(SDK_ROUTES)
     assert len(rows) == 36
     assert documented == expected
