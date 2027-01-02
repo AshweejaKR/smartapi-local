@@ -100,3 +100,41 @@ def test_gtt_expiry_during_create_returns_auth_error_without_insert(client, monk
     assert response.json()["status"] is False and response.json()["errorcode"] == "AG8001"
     with connect() as conn:
         assert conn.execute("SELECT COUNT(*) FROM gtt_rules").fetchone()[0] == 0
+
+
+@pytest.mark.parametrize("session_change", ["access_expires_at=0", "active=0"])
+@pytest.mark.parametrize("path,action", [
+    ("/gtt-service/rest/secure/angelbroking/gtt/v1/modifyRule", {"price": 92}),
+    ("/gtt-service/rest/secure/angelbroking/gtt/v1/cancelRule", {}),
+    ("/rest/secure/angelbroking/gtt/v1/ruleDetails", {}),
+    ("/rest/secure/angelbroking/gtt/v1/ruleList", {"status": ["FORALL"], "page": 1, "count": 10}),
+])
+def test_gtt_session_lost_during_payload_returns_auth_error_without_mutation(
+        client, monkeypatch, session_change, path, action):
+    import extra_routes
+
+    h = auth_headers(client)
+    req = {"tradingsymbol": "SBIN-EQ", "symboltoken": "3045", "exchange": "NSE",
+           "transactiontype": "BUY", "producttype": "MARGIN", "price": 95, "qty": 1, "triggerprice": 96}
+    res = client.post("/gtt-service/rest/secure/angelbroking/gtt/v1/createRule", headers=h, json=req)
+    assert res.status_code == 200 and res.json()["status"]
+    rule_id = res.json()["data"]["id"]
+    with connect() as conn:
+        before = [tuple(row) for row in conn.execute("SELECT * FROM gtt_rules")]
+    original_payload = extra_routes.payload
+
+    async def session_lost(request):
+        values = await original_payload(request)
+        # Simulate expiry or revocation after the first guard, while the handler awaits.
+        with connect() as conn:
+            conn.execute(f"UPDATE sessions SET {session_change} WHERE access_token=?",
+                         (h["Authorization"].removeprefix("Bearer "),))
+        return values
+
+    monkeypatch.setattr(extra_routes, "payload", session_lost)
+    res = client.post(path, headers=h, json={"id": rule_id, **action})
+    assert res.status_code == 403
+    assert res.json() == {"status": False, "message": "Invalid or expired token",
+                          "errorcode": "AG8001", "data": None}
+    with connect() as conn:
+        assert [tuple(row) for row in conn.execute("SELECT * FROM gtt_rules")] == before

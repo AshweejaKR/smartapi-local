@@ -166,6 +166,8 @@ async def gtt_modify(request):
     data = await payload(request)
     rule_id = str(data.get("id", ""))
     auth = active_session(request)
+    if auth is None:
+        return failed("Invalid or expired token", 403)
     with connect() as conn:
         row = conn.execute("SELECT * FROM gtt_rules WHERE id=? AND client_code=?", (rule_id, auth["client_code"])).fetchone()
         if row is None:
@@ -181,6 +183,8 @@ async def gtt_cancel(request):
         return bad
     data = await payload(request)
     rule_id, auth = str(data.get("id", "")), active_session(request)
+    if auth is None:
+        return failed("Invalid or expired token", 403)
     with connect() as conn:
         row = conn.execute("SELECT id FROM gtt_rules WHERE id=? AND client_code=?", (rule_id, auth["client_code"])).fetchone()
         if row is None:
@@ -193,6 +197,8 @@ async def gtt_details(request):
     if (bad := _gtt_error(request)):
         return bad
     data, auth = await payload(request), active_session(request)
+    if auth is None:
+        return failed("Invalid or expired token", 403)
     with connect() as conn:
         row = conn.execute("SELECT * FROM gtt_rules WHERE id=? AND client_code=?", (str(data.get("id", "")), auth["client_code"])).fetchone()
     return fail("Invalid GTT rule id", "AB9013") if row is None else ok(_rule(row))
@@ -202,6 +208,8 @@ async def gtt_list(request):
     if (bad := _gtt_error(request)):
         return bad
     data, auth = await payload(request), active_session(request)
+    if auth is None:
+        return failed("Invalid or expired token", 403)
     statuses = data.get("status", [])
     if not isinstance(statuses, list):
         return fail("status must be a list", "AB9004")
