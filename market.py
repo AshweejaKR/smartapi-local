@@ -288,18 +288,13 @@ def list_mappings():
         ).fetchall()
 
 
-def override_for(exchange, symboltoken):
-    with connect() as conn:
-        return conn.execute(
-            "SELECT * FROM market_overrides WHERE exchange=? AND symboltoken=?",
-            (str(exchange).upper(), str(symboltoken)),
-        ).fetchone()
-
-
 def hijack_for(exchange, symboltoken):
     """The active HIJACK row for one instrument, or None."""
-    row = override_for(exchange, symboltoken)
-    return row if row is not None and row["mode"] == "HIJACK" else None
+    with connect() as conn:
+        return conn.execute(
+            "SELECT * FROM market_overrides WHERE exchange=? AND symboltoken=? AND mode='HIJACK'",
+            (str(exchange).upper(), str(symboltoken)),
+        ).fetchone()
 
 
 def save_override(exchange, symboltoken, values):
