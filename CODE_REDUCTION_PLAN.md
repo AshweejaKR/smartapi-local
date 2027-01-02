@@ -101,3 +101,45 @@ Nonblank reduction: 32. Counts include all tracked Python files and new helpers.
 - Smoke: 67 passed. Parity unit/inventory: 21 passed. Known regressions with `--runxfail`: 8 expected failures, 1 pass.
 - Direct SDK validation-only plan: 54 cases / 38 methods. Offline empty REAL/LOCAL comparison: 110 BLOCKED (expected exit 1). No actual broker parity claim.
 - Python 3.12 with available SDK 1.5.5 and local test dependencies. Package installation was unavailable for yfinance; a temporary offline-only import stand-in rejected all real Yahoo calls, while repository test-specific providers/fakes exercised the actual application, official SDK HTTP transport and isolated SQLite. Loopback HTTP did not use the environment SOCKS proxy. No test stand-in or environment files were committed; no live broker/Yahoo calls made.
+
+## 2027-01-02 follow-up approved LOC reduction and defect fixes
+
+Execution baseline: loc-reduction commit `9aabd0e3a5dadb99a349b04697dfbfe594ff79bd`. L1, L2, L3, L4, L8 and L9 were already on that branch and were not repeated.
+
+| ID | Implemented result | Physical / nonblank delta |
+|---|---|---:|
+| L1 follow-up | Independent expected mapping of all 16 exact proxy paths, methods and sources; SDK inventory remains separately checked. | tests +9 / +9 |
+| BUG-1 | GTT modify/cancel/details/list recheck session validity after payload and return 403 AG8001 instead of 500 for expiry/revocation. Create transaction guard retained. Eight new offline HTTP regressions verify no rule mutation. | runtime +8 / +8; tests +38 / +33 |
+| BUG-2 | Place and modify compare remaining cash at two decimal places, matching the existing fill check. One-paise-short requests still fail; exact cash including charges succeeds. Modify excludes its own reservation and rejection leaves ledger/order unchanged. Two new offline HTTP regressions. | runtime 0 / 0; tests +66 / +56 |
+| N1 | Modify returns immutable identifiers from the existing in-transaction row. | -3 / -3 |
+| N3 | SQL filters HIJACK directly. | -5 / -3 |
+| N4 | Use standard session guard for market routes. | -4 / -2 |
+| N5 | Inline one-use broker response wrapper without altering response bytes, status or content type. | -4 / -2 |
+| N6 | Use standard GTT initial guard; retain post-await checks and create transaction guard. | -4 / -2 |
+| N7 | Inline single-use fault alias lookup. | -4 / -2 |
+| T1 | Share second-user SDK setup, keep three identities and ownership checks, require all user creations to return 303. | -8 / -10 |
+| T2 | Share SDK alias parsing; keep document and runtime inputs separate. | -7 / -9 |
+| N2 | Use a module-level broker import; no fallback or exception policy change. | -3 / -1 |
+
+Still deferred: legacy runner retirement (P1), central authentication (R-9), BUG-3 (GTT list ordering), BUG-4 (oversized JSON integers), BUG-5 (legacy cleanup). X1 (merged handler table) not applied. Legacy REAL-order and failed-login safety concerns remain; do not run the legacy runner with real credentials. No live transport calls were performed.
+
+### Measured result (physical / nonblank)
+
+| Scope | Current branch before | After | Physical delta |
+|---|---:|---:|---:|
+| Runtime | 4,266 / 3,600 | 4,247 / 3,593 | -19 |
+| Tests | 4,095 / 3,462 | 4,193 / 3,541 | +98 |
+| Scripts | 656 / 578 | 656 / 578 | 0 |
+| Legacy runner | 485 / 429 | 485 / 429 | 0 |
+| Total Python | 9,502 / 8,069 | 9,581 / 8,141 | +79 |
+
+The nine N/T refactors independently reduce 42 physical / 34 nonblank lines. Additional auth checks, independent route oracle and defect tests add 121 physical / 106 nonblank lines. Coverage takes priority over a LOC quota. Relative to main, runtime is down 43 physical / 34 nonblank lines. No existing test IDs or strict XFAILs were removed.
+
+### Offline validation
+
+- Full suite: 269 passed, 1 skipped (live Yahoo), 8 strict XFAIL. Collection: all previous 268 IDs retained, 10 new regression cases, 278 total.
+- BUG-1: eight new cases reproduced 500 before the fix; all eight and the existing GTT create expiry case passed after it. BUG-2: both new tests reproduced rejection of exactly sufficient cash before the fix and passed afterward.
+- Smoke: 67 passed; parity inventory/comparator: 21 passed. Known regressions with --runxfail: 8 expected failures and 11 passes.
+- SDK validation-only: 54 cases/38 methods; strict empty-capture comparator: PASS 0 / FAIL 0 / BLOCKED 110 (expected exit 1).
+- All 17 runtime modules imported in separate processes. Historical main and final SDK/proxy route inventories identical (36 REST routes, 38 keys, 16 proxy mappings).
+- Python 3.12.16; available actual SmartAPI SDK 1.5.5 and local test dependencies, offline-only yfinance import stand-in which rejects network calls, existing fake transport/SQLite isolation. Clean requirements-dev installation was blocked by unavailable package artifacts (Jinja2 in the isolated environment); no dependency or stub files committed. No real broker/Yahoo parity claimed. Clean environment/CI validation and genuine evidence remain pending.
