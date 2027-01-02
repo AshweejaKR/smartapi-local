@@ -331,17 +331,26 @@ def test_failed_admin_full_reset_keeps_broker_sessions(server, monkeypatch):
 
 
 def test_proxy_inventory_preserves_source_and_http_method():
-    # Independent expected source groups; nonproxy SDK routes must stay local.
+    # Independent snapshot of the pre-deduplication proxy contract, not SDK_ROUTES.
     expected = {
-        "market_data_source": {"getLtpData", "quote", "getCandleData", "getOIData"},
-        "order_data": {"placeOrder", "modifyOrder", "cancelOrder", "getOrderBook", "getTradeBook",
-                       "getPosition", "getHolding", "getAllHolding", "convertPosition", "{order_id}"},
-        "account_data": {"getRMS", "batch"},
+        "/rest/secure/angelbroking/order/v1/placeOrder": ("POST", "order_data"),
+        "/rest/secure/angelbroking/order/v1/modifyOrder": ("POST", "order_data"),
+        "/rest/secure/angelbroking/order/v1/cancelOrder": ("POST", "order_data"),
+        "/rest/secure/angelbroking/order/v1/getOrderBook": ("GET", "order_data"),
+        "/rest/secure/angelbroking/order/v1/getLtpData": ("POST", "market_data_source"),
+        "/rest/secure/angelbroking/order/v1/getTradeBook": ("GET", "order_data"),
+        "/rest/secure/angelbroking/user/v1/getRMS": ("GET", "account_data"),
+        "/rest/secure/angelbroking/portfolio/v1/getHolding": ("GET", "order_data"),
+        "/rest/secure/angelbroking/order/v1/getPosition": ("GET", "order_data"),
+        "/rest/secure/angelbroking/order/v1/convertPosition": ("POST", "order_data"),
+        "/rest/secure/angelbroking/historical/v1/getCandleData": ("POST", "market_data_source"),
+        "/rest/secure/angelbroking/historical/v1/getOIData": ("POST", "market_data_source"),
+        "/rest/secure/angelbroking/market/v1/quote": ("POST", "market_data_source"),
+        "/rest/secure/angelbroking/portfolio/v1/getAllHolding": ("GET", "order_data"),
+        "/rest/secure/angelbroking/order/v1/details/{order_id}": ("GET", "order_data"),
+        "/rest/secure/angelbroking/margin/v1/batch": ("POST", "account_data"),
     }
+    assert angelone_proxy.ROUTES == expected
     inventory = {path: method for method, path, _ in app_module.SDK_ROUTES}
-    actual = {source: set() for source in expected}
-    for path, (method, source) in angelone_proxy.ROUTES.items():
-        assert inventory[path] == method
-        actual[source].add(path.rsplit("/", 1)[-1])
-    assert actual == expected
+    assert all(inventory[path] == method for path, (method, _) in expected.items())
     assert app_module.proxy_source(PROFILE) is None
